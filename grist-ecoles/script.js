@@ -4,6 +4,7 @@ const TABLE_ID = "T_ecoles";
 const COLUMN = "Nom_court";
 const COOKIE_NAME = "grist_api_key";
 const COOKIE_DAYS = 30;
+const CACHE_KEY = "ecoles_noms_cache";
 
 const keySection = document.getElementById("key-section");
 const keyForm = document.getElementById("key-form");
@@ -66,19 +67,61 @@ function renderSchools(names) {
   });
 }
 
-async function loadSchools(apiKey) {
+function saveNamesCache(names) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ names, savedAt: Date.now() }));
+  } catch (error) {
+    /* stockage indisponible : le cache hors ligne est simplement ignoré */
+  }
+}
+
+function readNamesCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed.names) ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function loadSchools(apiKey) {
   hide(keySection);
   show(statusSection);
   hide(schoolsSection);
-  statusMessage.textContent = "Chargement des écoles…";
-  try {
-    const names = await fetchSchools(apiKey);
+
+  const cached = readNamesCache();
+  if (cached && cached.names.length > 0) {
     hide(statusSection);
     show(schoolsSection);
-    renderSchools(names);
-  } catch (error) {
-    statusMessage.textContent = `Échec du chargement : ${error.message}`;
+    renderSchools(cached.names);
+    statusMessage.textContent = "Affichage des données en cache — mise à jour…";
+    show(statusSection);
+  } else {
+    statusMessage.textContent = "Chargement des écoles…";
   }
+
+  return fetchSchools(apiKey)
+    .then((names) => {
+      saveNamesCache(names);
+      hide(statusSection);
+      show(schoolsSection);
+      renderSchools(names);
+    })
+    .catch((error) => {
+      if (cached && cached.names.length > 0) {
+        const when = new Date(cached.savedAt).toLocaleString("fr-FR");
+        statusMessage.textContent = `Hors ligne : affichage des données enregistrées le ${when}.`;
+        show(statusSection);
+      } else {
+        hide(schoolsSection);
+        show(statusSection);
+        statusMessage.textContent = `Échec du chargement : ${error.message}`;
+      }
+    });
 }
 
 keyForm.addEventListener("submit", async (event) => {
@@ -122,4 +165,10 @@ if (savedKey) {
 } else {
   show(keySection);
   apiKeyInput.focus();
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    /* sans service worker, la page reste utilisable en ligne */
+  });
 }
