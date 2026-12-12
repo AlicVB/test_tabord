@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Écoles — GRIST</title>
+  <meta name="theme-color" content="#2f6fed">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Liste des écoles</h1>
+
+    <section id="key-section" class="key-section hidden">
+      <h2>Clé API GRIST</h2>
+      <p>Pour afficher les écoles, entrez votre clé API GRIST
+        (générée depuis votre profil sur <a href="https://grist.numerique.gouv.fr" target="_blank" rel="noopener">grist.numerique.gouv.fr</a>).
+        Elle sera conservée dans un cookie de ce navigateur.</p>
+      <form id="key-form">
+        <input type="password" id="api-key" placeholder="Clé API GRIST" autocomplete="off" required>
+        <button type="submit" id="key-submit">Enregistrer et charger</button>
+      </form>
+      <p id="key-error" class="error hidden"></p>
+    </section>
+
+    <section id="status-section" class="status hidden">
+      <p id="status-message">Chargement des écoles…</p>
+      <button id="reset-key" class="link-button">Changer de clé API</button>
+    </section>
+
+    <section id="schools-section" class="hidden">
+      <div id="schools-grid" class="grid"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
