@@ -8,7 +8,8 @@
 </head>
 <body>
   <header id="app-header" class="hidden">
-    <h1>Écoles</h1>
+    <button id="back-btn" type="button">&larr; Retour aux écoles</button>
+    <h1 id="title">Écoles</h1>
     <div class="header-actions">
       <button id="reload-btn" type="button" title="Recharger les données">Recharger</button>
       <button id="settings-btn" type="button" title="Changer la clé API ou l'ID du document">Paramètres</button>
@@ -48,8 +49,6 @@
     </section>
 
     <section id="classes-view" class="hidden">
-      <button id="back-btn" type="button">&larr; Retour aux écoles</button>
-      <h2 id="classes-title"></h2>
       <div id="classes-error" class="error hidden"></div>
       <div class="table-wrap">
         <table class="data-table" id="classes-table">

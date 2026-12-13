@@ -93,7 +93,7 @@ const schoolsBody = required<HTMLElement>("schools-body");
 const schoolsError = required<HTMLElement>("schools-error");
 const classesView = required<HTMLElement>("classes-view");
 const classesHead = required<HTMLElement>("classes-head");
-const classesTitle = required<HTMLElement>("classes-title");
+const title = required<HTMLElement>("title");
 const classesBody = required<HTMLElement>("classes-body");
 const classesError = required<HTMLElement>("classes-error");
 const backBtn = required<HTMLButtonElement>("back-btn");
@@ -134,6 +134,10 @@ function savePrefs(): void {
 
 function show(el: HTMLElement): void {
   el.classList.remove("hidden");
+  // quelques réglages en plus
+  if (el === schoolsView) {
+    title.textContent = "Liste des écoles";
+  }
 }
 
 function hide(el: HTMLElement): void {
@@ -162,7 +166,8 @@ function escapeHtml(value: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/\r\n|\r|\n/g, "<br>");
 }
 
 function text(value: string | null): string {
@@ -368,6 +373,7 @@ async function loadSchools(): Promise<void> {
   try {
     const ecoles = await invoke<Ecole[]>("get_ecoles");
     schoolsTable.set(ecoles);
+    title.textContent = "Liste des écoles";
     showOnly(schoolsView);
     show(header);
   } catch (error) {
@@ -382,12 +388,12 @@ async function openClasses(ecole: Ecole): Promise<void> {
   hideError(classesError);
   try {
     const classes = await invoke<Classe[]>("get_classes", { ecoleId: ecole.id });
-    classesTitle.textContent = schoolLabel(ecole);
+    title.textContent = schoolLabel(ecole);
     classesTable.set(classes);
     showOnly(classesView);
   } catch (error) {
     showOnly(classesView);
-    classesTitle.textContent = schoolLabel(ecole);
+    title.textContent = schoolLabel(ecole);
     classesTable.set([]);
     showError(classesError, String(error));
   }
