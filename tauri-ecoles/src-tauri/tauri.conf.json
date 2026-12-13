@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "identifier": "fr.alicvb.ecoles-grist",
   "build": {
-    "frontendDist": "../src"
+    "beforeDevCommand": "npm run frontend:build",
+    "beforeBuildCommand": "npm run frontend:build",
+    "frontendDist": "../dist"
   },
   "app": {
     "withGlobalTauri": true,

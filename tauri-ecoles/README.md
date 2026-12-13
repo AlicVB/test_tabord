@@ -23,11 +23,17 @@ Authentification par en-tête `Authorization: Bearer <clé API>`.
 
 ## Lancement
 
-Prérequis : [Rust](https://rustup.rs) et les dépendances Tauri de votre plateforme
+Prérequis : [Node.js](https://nodejs.org), [Rust](https://rustup.rs) et les dépendances Tauri de votre plateforme
 (sur Linux : `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`).
+
+Le frontend est écrit en TypeScript (`src/main.ts`) et compilé par `tsc` vers `dist/`,
+avec copie de `index.html` et `style.css` (script `scripts/build-frontend.mjs`).
+Les commandes Tauri (`dev`, `build`) lancent automatiquement `npm run frontend:build`
+via `beforeDevCommand` / `beforeBuildCommand`.
 
 ```bash
 npm install
-npm run dev      # développement
+npm run dev      # développement (compile le frontend puis lance Tauri)
 npm run build    # bundle de production
+npm run frontend:build  # compile uniquement le frontend TS -> dist/
 ```
