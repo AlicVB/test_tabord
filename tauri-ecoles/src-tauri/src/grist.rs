@@ -60,18 +60,32 @@ fn field_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
     fields.get(name).and_then(as_string)
 }
 
+fn url_encode(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                encoded.push(*byte as char)
+            }
+            _ => encoded.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    encoded
+}
+
 async fn fetch_table(
     client: &Client,
     api_key: &str,
     doc_id: &str,
     table_id: &str,
-    filter: Option<Value>,
+    filter: Option<String>,
 ) -> Result<Vec<GristRecord>, String> {
-    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
-    let mut request = client.get(&url).bearer_auth(api_key);
+    let mut url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
     if let Some(filter) = filter {
-        request = request.query(&[("filter", filter.to_string())]);
+        url.push_str("?filter=");
+        url.push_str(&url_encode(&filter));
     }
+    let request = client.get(&url).bearer_auth(api_key);
 
     let response = request
         .send()
@@ -118,13 +132,17 @@ pub async fn fetch_ecoles(
         .collect())
 }
 
+pub fn classes_filter(ecole_id: i64) -> String {
+    format!("{{\"Ecole\": [[{ecole_id}]]}}")
+}
+
 pub async fn fetch_classes(
     client: &Client,
     api_key: &str,
     doc_id: &str,
     ecole_id: i64,
 ) -> Result<Vec<Classe>, String> {
-    let filter = Some(json!({ "Ecole": [ecole_id] }));
+    let filter = Some(classes_filter(ecole_id));
     let records = fetch_table(client, api_key, doc_id, "T_classes", filter).await?;
     Ok(records
         .into_iter()
@@ -150,5 +168,22 @@ mod tests {
         assert_eq!(as_string(&json!("hello")), Some("hello".to_string()));
         assert_eq!(as_string(&json!(42)), Some("42".to_string()));
         assert_eq!(as_string(&json!(true)), Some("true".to_string()));
+    }
+
+    #[test]
+    fn classes_filter_uses_reference_syntax() {
+        assert_eq!(classes_filter(3), "{\"Ecole\": [[3]]}");
+    }
+
+    #[test]
+    fn url_encode_matches_documentation() {
+        assert_eq!(
+            url_encode("{\"pet\": [\"cat\", \"dog\"]}"),
+            "%7B%22pet%22%3A%20%5B%22cat%22%2C%20%22dog%22%5D%7D"
+        );
+        assert_eq!(
+            url_encode(&classes_filter(3)),
+            "%7B%22Ecole%22%3A%20%5B%5B3%5D%5D%7D"
+        );
     }
 }
