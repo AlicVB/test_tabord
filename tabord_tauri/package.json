@@ -1,0 +1,15 @@
+{
+  "name": "tauri-ecoles",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "tauri": "tauri",
+    "frontend:build": "tsc && node scripts/build-frontend.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5.9.3"
+  }
+}

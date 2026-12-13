@@ -1,0 +1,78 @@
+mod config;
+mod grist;
+
+use config::Config;
+use std::sync::LazyLock;
+use tauri::AppHandle;
+
+static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(reqwest::Client::new);
+
+fn require_config(app: &AppHandle) -> Result<Config, String> {
+    config::load_config(app)?.ok_or_else(|| {
+        "Aucune configuration enregistrée. Renseignez la clé API et l'ID du document.".to_string()
+    })
+}
+
+#[tauri::command]
+fn get_config(app: AppHandle) -> Result<Option<Config>, String> {
+    config::load_config(&app)
+}
+
+#[tauri::command]
+fn save_config(app: AppHandle, api_key: String, doc_id: String) -> Result<(), String> {
+    let api_key = api_key.trim().to_string();
+    let doc_id = doc_id.trim().to_string();
+    if api_key.is_empty() {
+        return Err("La clé API est obligatoire.".to_string());
+    }
+    if doc_id.is_empty() {
+        return Err("L'ID du document est obligatoire.".to_string());
+    }
+    config::save_config(&app, &Config { api_key, doc_id })
+}
+
+#[tauri::command]
+fn forget_config(app: AppHandle) -> Result<(), String> {
+    config::delete_config(&app)
+}
+
+#[tauri::command]
+async fn get_ecoles(app: AppHandle) -> Result<Vec<grist::Ecole>, String> {
+    let config = require_config(&app)?;
+    grist::fetch_ecoles(&CLIENT, &config.api_key, &config.doc_id).await
+}
+
+#[tauri::command]
+async fn get_classes(app: AppHandle, ecole_id: i64) -> Result<Vec<grist::Classe>, String> {
+    let config = require_config(&app)?;
+    grist::fetch_classes(&CLIENT, &config.api_key, &config.doc_id, ecole_id).await
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            get_config,
+            save_config,
+            forget_config,
+            get_ecoles,
+            get_classes
+        ])
+        .run(tauri::generate_context!())
+        .expect("erreur lors du lancement de l'application");
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn config_roundtrip() {
+        let config = crate::config::Config {
+            api_key: "key".to_string(),
+            doc_id: "doc".to_string(),
+        };
+        let raw = serde_json::to_string(&config).unwrap();
+        let parsed: crate::config::Config = serde_json::from_str(&raw).unwrap();
+        assert_eq!(parsed.api_key, "key");
+        assert_eq!(parsed.doc_id, "doc");
+    }
+}
