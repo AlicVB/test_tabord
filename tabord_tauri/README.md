@@ -12,6 +12,9 @@ document GRIST hébergé sur <https://grist.numerique.gouv.fr>.
 - **Clic sur une école** : liste des classes de la table `T_classes` filtrées sur le
   champ `Ecole` (référence vers la ligne de `T_ecoles`), avec les champs `Niveau`,
   `Titulaire`, `Compléments`, `Infos` et `Mails` (liens mailto).
+- **Tableaux** : clic sur un en-tête de colonne pour trier (ascendant puis descendant,
+  indicateur ▲/▼) et poignée en bord droit d'en-tête pour redimensionner les colonnes.
+  Largeurs et tris sont enregistrés localement (webview storage) et restaurés au lancement.
 - Bouton **Paramètres** dans l'en-tête pour changer la clé API ou l'ID du document.
 
 ## API utilisée
