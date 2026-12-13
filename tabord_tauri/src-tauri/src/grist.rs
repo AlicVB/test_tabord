@@ -164,10 +164,10 @@ mod tests {
     #[test]
     fn as_string_handles_types() {
         assert_eq!(as_string(&Value::Null), None);
-        assert_eq!(as_string(&json!("  ")), None);
-        assert_eq!(as_string(&json!("hello")), Some("hello".to_string()));
-        assert_eq!(as_string(&json!(42)), Some("42".to_string()));
-        assert_eq!(as_string(&json!(true)), Some("true".to_string()));
+        assert_eq!(as_string(&serde_json::json!("  ")), None);
+        assert_eq!(as_string(&serde_json::json!("hello")), Some("hello".to_string()));
+        assert_eq!(as_string(&serde_json::json!(42)), Some("42".to_string()));
+        assert_eq!(as_string(&serde_json::json!(true)), Some("true".to_string()));
     }
 
     #[test]
