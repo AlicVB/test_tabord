@@ -164,6 +164,36 @@ h2 {
   color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  padding-right: 1.8rem;
+}
+
+.data-table th:hover {
+  color: var(--primary);
+}
+
+.data-table th.sorted {
+  color: var(--primary);
+}
+
+.sort-arrow {
+  margin-left: 0.3rem;
+  font-size: 0.7rem;
+}
+
+.col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 9px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.col-resizer:hover {
+  background: rgba(47, 111, 237, 0.3);
 }
 
 .data-table tbody tr:last-child td {
