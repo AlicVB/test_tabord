@@ -1,9 +1,9 @@
-const GRIST_BASE = "https://grist.numerique.gouv.fr/o/docs";
-const GRIST_DOC_ID = "qJAXFtCfZfUw";
+const GRIST_BASE = "https://grist.numerique.gouv.fr";
 const TABLE_ID = "T_ecoles";
 const COLUMN = "Nom_court";
-const COOKIE_NAME = "grist_api_key";
-const COOKIE_DAYS = 30;
+const COOKIE_API = "grist_api_key";
+const COOKIE_DOCID = "grist_docid";
+const COOKIE_DAYS = 360;
 const CACHE_KEY = "ecoles_noms_cache";
 
 const keySection = document.getElementById("key-section");
@@ -39,8 +39,8 @@ function hide(element) {
   element.classList.add("hidden");
 }
 
-async function fetchSchools(apiKey) {
-  const url = `${GRIST_BASE}/api/docs/${GRIST_DOC_ID}/tables/${TABLE_ID}/records`;
+async function fetchSchools(docid, apiKey) {
+  const url = `${GRIST_BASE}/api/docs/${docid}/tables/${TABLE_ID}/records`;
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${apiKey}` }
   });
@@ -88,7 +88,7 @@ function readNamesCache() {
   }
 }
 
-function loadSchools(apiKey) {
+function loadSchools(docid, apiKey) {
   hide(keySection);
   show(statusSection);
   hide(schoolsSection);
@@ -104,7 +104,7 @@ function loadSchools(apiKey) {
     statusMessage.textContent = "Chargement des écoles…";
   }
 
-  return fetchSchools(apiKey)
+  return fetchSchools(docid, apiKey)
     .then((names) => {
       saveNamesCache(names);
       hide(statusSection);
@@ -126,16 +126,17 @@ function loadSchools(apiKey) {
 
 keyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const apiKey = apiKeyInput.value.trim();
-  if (!apiKey) {
-    keyError.textContent = "Veuillez saisir une clé API.";
+  const sec = apiKeyInput.value.trim();
+  if (!sec || !sec.includes("|")) {
+    keyError.textContent = "Veuillez saisir une clé secrète valide.";
     show(keyError);
     return;
   }
+  keys = sec.split("|");
   keySubmit.disabled = true;
   keyError.classList.add("hidden");
   try {
-    await fetchSchools(apiKey);
+    await fetchSchools(keys[0], keys[1]);
   } catch (error) {
     keySubmit.disabled = false;
     keyError.textContent =
@@ -147,19 +148,20 @@ keyForm.addEventListener("submit", async (event) => {
   }
   keySubmit.disabled = false;
   apiKeyInput.value = "";
-  setCookie(COOKIE_NAME, apiKey, COOKIE_DAYS);
-  loadSchools(apiKey);
+  setCookie(COOKIE_DOCID, keys[0], COOKIE_DAYS);
+  setCookie(COOKIE_API, keys[0], COOKIE_DAYS);
+  loadSchools(keys[0], keys[1]);
 });
 
 resetKeyBtn.addEventListener("click", () => {
-  deleteCookie(COOKIE_NAME);
+  deleteCookie(COOKIE_API);
   hide(schoolsSection);
   hide(statusSection);
   show(keySection);
   apiKeyInput.focus();
 });
 
-const savedKey = getCookie(COOKIE_NAME);
+const savedKey = getCookie(COOKIE_API);
 if (savedKey) {
   loadSchools(savedKey);
 } else {

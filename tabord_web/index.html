@@ -14,12 +14,11 @@
     <h1>Liste des écoles</h1>
 
     <section id="key-section" class="key-section hidden">
-      <h2>Clé API GRIST</h2>
-      <p>Pour afficher les écoles, entrez votre clé API GRIST
-        (générée depuis votre profil sur <a href="https://grist.numerique.gouv.fr" target="_blank" rel="noopener">grist.numerique.gouv.fr</a>).
+      <h2>Clé secrète</h2>
+      <p>Pour afficher les écoles, entrez votre clé secrète.
         Elle sera conservée dans un cookie de ce navigateur.</p>
       <form id="key-form">
-        <input type="password" id="api-key" placeholder="Clé API GRIST" autocomplete="off" required>
+        <input type="password" id="api-key" placeholder="Clé secrète" autocomplete="off" required>
         <button type="submit" id="key-submit">Enregistrer et charger</button>
       </form>
       <p id="key-error" class="error hidden"></p>
@@ -27,7 +26,7 @@
 
     <section id="status-section" class="status hidden">
       <p id="status-message">Chargement des écoles…</p>
-      <button id="reset-key" class="link-button">Changer de clé API</button>
+      <button id="reset-key" class="link-button">Changer de clé secrète</button>
     </section>
 
     <section id="schools-section" class="hidden">
