@@ -17,7 +17,8 @@ document GRIST hébergé sur <https://grist.numerique.gouv.fr>.
 ## API utilisée
 
 - `GET https://grist.numerique.gouv.fr/api/docs/{docId}/tables/T_ecoles/records`
-- `GET https://grist.numerique.gouv.fr/api/docs/{docId}/tables/T_classes/records?filter={"Ecole":[rowId]}`
+- `GET https://grist.numerique.gouv.fr/api/docs/{docId}/tables/T_classes/records?filter=%7B%22Ecole%22%3A%20%5B%5B3%5D%5D%7D`
+  (filtre `{"Ecole": [[3]]}` URL-encodé : syntaxe `[[rowId]]` pour les colonnes de type référence)
 
 Authentification par en-tête `Authorization: Bearer <clé API>`.
 
