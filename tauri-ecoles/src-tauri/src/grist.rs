@@ -1,0 +1,154 @@
+use reqwest::{Client, StatusCode};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+
+const GRIST_BASE: &str = "https://grist.numerique.gouv.fr/api";
+
+#[derive(Deserialize)]
+struct GristRecords {
+    records: Vec<GristRecord>,
+}
+
+#[derive(Deserialize)]
+struct GristRecord {
+    id: i64,
+    fields: HashMap<String, Value>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Ecole {
+    pub id: i64,
+    pub nom_court: Option<String>,
+    pub ref_: Option<String>,
+    pub rne: Option<String>,
+    pub tel: Option<String>,
+    pub nb_classes: Option<String>,
+    pub dir: Option<String>,
+    pub tel_dir: Option<String>,
+    pub infos: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Classe {
+    pub id: i64,
+    pub niveau: Option<String>,
+    pub titulaire: Option<String>,
+    pub complements: Option<String>,
+    pub infos: Option<String>,
+    pub mails: Option<String>,
+}
+
+fn as_string(value: &Value) -> Option<String> {
+    match value {
+        Value::Null => None,
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    }
+}
+
+fn field_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
+    fields.get(name).and_then(as_string)
+}
+
+async fn fetch_table(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    filter: Option<Value>,
+) -> Result<Vec<GristRecord>, String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
+    let mut request = client.get(&url).bearer_auth(api_key);
+    if let Some(filter) = filter {
+        request = request.query(&[("filter", filter.to_string())]);
+    }
+
+    let response = request
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+
+    let status = response.status();
+    if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
+        return Err("Clé API invalide ou non autorisée.".to_string());
+    }
+    if status == StatusCode::NOT_FOUND {
+        return Err(format!("Document ou table introuvable ({table_id}). Vérifiez l'ID du document."));
+    }
+    if !status.is_success() {
+        return Err(format!("Erreur GRIST {status} lors de la récupération de {table_id}."));
+    }
+
+    let payload: GristRecords = response
+        .json()
+        .await
+        .map_err(|e| format!("Réponse GRIST illisible : {e}"))?;
+    Ok(payload.records)
+}
+
+pub async fn fetch_ecoles(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+) -> Result<Vec<Ecole>, String> {
+    let records = fetch_table(client, api_key, doc_id, "T_ecoles", None).await?;
+    Ok(records
+        .into_iter()
+        .map(|record| Ecole {
+            id: record.id,
+            nom_court: field_string(&record.fields, "Nom_court"),
+            ref_: field_string(&record.fields, "Ref"),
+            rne: field_string(&record.fields, "RNE"),
+            tel: field_string(&record.fields, "Tel"),
+            nb_classes: field_string(&record.fields, "nb_classes"),
+            dir: field_string(&record.fields, "Dir"),
+            tel_dir: field_string(&record.fields, "Tel_dir"),
+            infos: field_string(&record.fields, "Infos"),
+        })
+        .collect())
+}
+
+pub async fn fetch_classes(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    ecole_id: i64,
+) -> Result<Vec<Classe>, String> {
+    let filter = Some(json!({ "Ecole": [ecole_id] }));
+    let records = fetch_table(client, api_key, doc_id, "T_classes", filter).await?;
+    Ok(records
+        .into_iter()
+        .map(|record| Classe {
+            id: record.id,
+            niveau: field_string(&record.fields, "Niveau"),
+            titulaire: field_string(&record.fields, "Titulaire"),
+            complements: field_string(&record.fields, "Compléments"),
+            infos: field_string(&record.fields, "Infos"),
+            mails: field_string(&record.fields, "Mails"),
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn as_string_handles_types() {
+        assert_eq!(as_string(&Value::Null), None);
+        assert_eq!(as_string(&json!("  ")), None);
+        assert_eq!(as_string(&json!("hello")), Some("hello".to_string()));
+        assert_eq!(as_string(&json!(42)), Some("42".to_string()));
+        assert_eq!(as_string(&json!(true)), Some("true".to_string()));
+    }
+}
