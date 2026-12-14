@@ -1,3 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
+import { createTableController, type ColumnDef } from "./tables";
+
 interface Ecole {
   id: number;
   nom_court: string | null;
@@ -23,52 +26,6 @@ interface GristConfig {
   api_key: string;
   doc_id: string;
 }
-
-interface Window {
-  __TAURI__: {
-    core: {
-      invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T>;
-    };
-  };
-}
-
-type SortDir = "asc" | "desc";
-
-interface SortSpec {
-  key: string;
-  dir: SortDir;
-}
-
-interface TablePrefs {
-  widths: Record<string, number>;
-  sort: SortSpec | null;
-}
-
-type TableName = "schools" | "classes";
-
-type PrefsMap = Record<TableName, TablePrefs>;
-
-interface ColumnDef<T> {
-  key: string;
-  label: string;
-  raw: (row: T) => string | null;
-  html: (row: T) => string;
-}
-
-interface TableConfig<T> {
-  name: TableName;
-  headRow: HTMLElement;
-  body: HTMLElement;
-  columns: ColumnDef<T>[];
-  emptyMessage: string;
-  activate?: (row: T) => void;
-}
-
-const PREFS_KEY = "tabord.table-prefs.v1";
-const MIN_COL_WIDTH = 50;
-const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
-
-const invoke = window.__TAURI__.core.invoke;
 
 function required<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -101,41 +58,8 @@ const homeBtn = required<HTMLButtonElement>("home-btn");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
 
-function defaultPrefs(): PrefsMap {
-  const empty: TablePrefs = { widths: {}, sort: null };
-  return { schools: { ...empty, widths: {} }, classes: { ...empty, widths: {} } };
-}
-
-function loadPrefs(): PrefsMap {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) {
-      return defaultPrefs();
-    }
-    const parsed = JSON.parse(raw) as Partial<PrefsMap>;
-    const fallback: TablePrefs = { widths: {}, sort: null };
-    return {
-      schools: parsed.schools ?? { ...fallback },
-      classes: parsed.classes ?? { ...fallback },
-    };
-  } catch {
-    return defaultPrefs();
-  }
-}
-
-let prefs: PrefsMap = loadPrefs();
-
-function savePrefs(): void {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    /* stockage indisponible : les préférences ne sont simplement pas conservées */
-  }
-}
-
 function show(el: HTMLElement): void {
   el.classList.remove("hidden");
-  // quelques réglages en plus
   if (el === schoolsView) {
     title.textContent = "Liste des écoles";
   }
@@ -199,141 +123,24 @@ function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void
   }
 }
 
-function sortedValues<T>(config: TableConfig<T>, rows: T[], sort: SortSpec): T[] {
-  const column = config.columns.find((col) => col.key === sort.key);
-  if (!column) {
-    return rows;
-  }
-  const factor = sort.dir === "asc" ? 1 : -1;
-  return [...rows].sort((a, b) => {
-    const va = column.raw(a);
-    const vb = column.raw(b);
-    if (va === null && vb === null) return 0;
-    if (va === null) return 1;
-    if (vb === null) return -1;
-    return factor * collator.compare(va, vb);
-  });
-}
+const schoolColumns: ColumnDef<Ecole>[] = [
+  { key: "nom_court", label: "Nom_court", raw: (e) => e.nom_court, html: (e) => text(e.nom_court) },
+  { key: "ref_", label: "Ref", raw: (e) => e.ref_, html: (e) => text(e.ref_) },
+  { key: "rne", label: "RNE", raw: (e) => e.rne, html: (e) => text(e.rne) },
+  { key: "tel", label: "Tel", raw: (e) => e.tel, html: (e) => text(e.tel) },
+  { key: "nb_classes", label: "nb_classes", raw: (e) => e.nb_classes, html: (e) => text(e.nb_classes) },
+  { key: "dir", label: "Dir", raw: (e) => e.dir, html: (e) => text(e.dir) },
+  { key: "tel_dir", label: "Tel_dir", raw: (e) => e.tel_dir, html: (e) => text(e.tel_dir) },
+  { key: "infos", label: "Infos", raw: (e) => e.infos, html: (e) => text(e.infos) },
+];
 
-function startResize(
-  event: MouseEvent,
-  th: HTMLElement,
-  name: TableName,
-  key: string,
-  onChange: () => void
-): void {
-  event.preventDefault();
-  event.stopPropagation();
-  const startX = event.clientX;
-  const startWidth = th.getBoundingClientRect().width;
-
-  const onMove = (move: MouseEvent): void => {
-    const width = Math.max(MIN_COL_WIDTH, startWidth + move.clientX - startX);
-    th.style.width = `${Math.round(width)}px`;
-  };
-
-  const onUp = (): void => {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onUp);
-    prefs[name].widths[key] = Math.round(th.getBoundingClientRect().width);
-    savePrefs();
-    onChange();
-  };
-
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onUp);
-}
-
-function buildHeader<T>(config: TableConfig<T>, onChange: () => void): void {
-  const tablePrefs = prefs[config.name];
-  config.headRow.innerHTML = "";
-  config.columns.forEach((column) => {
-    const th = document.createElement("th");
-    th.dataset.key = column.key;
-    const width = tablePrefs.widths[column.key];
-    if (width) {
-      th.style.width = `${width}px`;
-    }
-    const label = document.createElement("span");
-    label.textContent = column.label;
-    th.appendChild(label);
-    if (tablePrefs.sort && tablePrefs.sort.key === column.key) {
-      th.classList.add("sorted");
-      const arrow = document.createElement("span");
-      arrow.className = "sort-arrow";
-      arrow.textContent = tablePrefs.sort.dir === "asc" ? "▲" : "▼";
-      th.appendChild(arrow);
-    }
-    const handle = document.createElement("span");
-    handle.className = "col-resizer";
-    handle.title = "Redimensionner la colonne";
-    handle.addEventListener("mousedown", (event) => {
-      startResize(event, th, config.name, column.key, onChange);
-    });
-    th.appendChild(handle);
-    th.addEventListener("click", (event) => {
-      if (event.target === handle) {
-        return;
-      }
-      const current = tablePrefs.sort;
-      if (current && current.key === column.key) {
-        tablePrefs.sort = { key: column.key, dir: current.dir === "asc" ? "desc" : "asc" };
-      } else {
-        tablePrefs.sort = { key: column.key, dir: "asc" };
-      }
-      savePrefs();
-      buildHeader(config, onChange);
-      onChange();
-    });
-    config.headRow.appendChild(th);
-  });
-}
-
-function createTableController<T>(config: TableConfig<T>) {
-  let data: T[] = [];
-
-  const renderRows = (): void => {
-    const sort = prefs[config.name].sort;
-    const rows = sort ? sortedValues(config, data, sort) : data;
-    config.body.innerHTML = "";
-    if (rows.length === 0) {
-      const emptyRow = document.createElement("tr");
-      emptyRow.innerHTML = `<td colspan="${config.columns.length}" class="empty">${config.emptyMessage}</td>`;
-      config.body.appendChild(emptyRow);
-      return;
-    }
-    rows.forEach((row) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = config.columns
-        .map((column) => `<td>${column.html(row)}</td>`)
-        .join("");
-      if (config.activate) {
-        tr.tabIndex = 0;
-        tr.addEventListener("click", () => config.activate?.(row));
-        tr.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            config.activate?.(row);
-          }
-        });
-      }
-      config.body.appendChild(tr);
-    });
-  };
-
-  const render = (): void => {
-    buildHeader(config, renderRows);
-    renderRows();
-  };
-
-  return {
-    set(newData: T[]): void {
-      data = newData;
-      render();
-    },
-    refresh: render,
-  };
-}
+const classColumns: ColumnDef<Classe>[] = [
+  { key: "niveau", label: "Niveau", raw: (c) => c.niveau, html: (c) => text(c.niveau) },
+  { key: "titulaire", label: "Titulaire", raw: (c) => c.titulaire, html: (c) => text(c.titulaire) },
+  { key: "complements", label: "Compléments", raw: (c) => c.complements, html: (c) => text(c.complements) },
+  { key: "infos", label: "Infos", raw: (c) => c.infos, html: (c) => text(c.infos) },
+  { key: "mails", label: "Mails", raw: (c) => c.mails, html: (c) => renderMails(c.mails) },
+];
 
 const schoolsTable = createTableController<Ecole>({
   name: "schools",
@@ -341,16 +148,7 @@ const schoolsTable = createTableController<Ecole>({
   body: schoolsBody,
   emptyMessage: "Aucune école dans la table T_ecoles.",
   activate: (ecole) => void openClasses(ecole),
-  columns: [
-    { key: "nom_court", label: "Nom_court", raw: (e) => e.nom_court, html: (e) => text(e.nom_court) },
-    { key: "ref_", label: "Ref", raw: (e) => e.ref_, html: (e) => text(e.ref_) },
-    { key: "rne", label: "RNE", raw: (e) => e.rne, html: (e) => text(e.rne) },
-    { key: "tel", label: "Tel", raw: (e) => e.tel, html: (e) => text(e.tel) },
-    { key: "nb_classes", label: "nb_classes", raw: (e) => e.nb_classes, html: (e) => text(e.nb_classes) },
-    { key: "dir", label: "Dir", raw: (e) => e.dir, html: (e) => text(e.dir) },
-    { key: "tel_dir", label: "Tel_dir", raw: (e) => e.tel_dir, html: (e) => text(e.tel_dir) },
-    { key: "infos", label: "Infos", raw: (e) => e.infos, html: (e) => text(e.infos) },
-  ],
+  columns: schoolColumns,
 });
 
 const classesTable = createTableController<Classe>({
@@ -358,13 +156,7 @@ const classesTable = createTableController<Classe>({
   headRow: classesHead,
   body: classesBody,
   emptyMessage: "Aucune classe pour cette école.",
-  columns: [
-    { key: "niveau", label: "Niveau", raw: (c) => c.niveau, html: (c) => text(c.niveau) },
-    { key: "titulaire", label: "Titulaire", raw: (c) => c.titulaire, html: (c) => text(c.titulaire) },
-    { key: "complements", label: "Compléments", raw: (c) => c.complements, html: (c) => text(c.complements) },
-    { key: "infos", label: "Infos", raw: (c) => c.infos, html: (c) => text(c.infos) },
-    { key: "mails", label: "Mails", raw: (c) => c.mails, html: (c) => renderMails(c.mails) },
-  ],
+  columns: classColumns,
 });
 
 async function loadSchools(): Promise<void> {
@@ -437,6 +229,7 @@ setupForm.addEventListener("submit", async (event) => {
 backBtn.addEventListener("click", () => {
   showOnly(schoolsView);
 });
+
 homeBtn.addEventListener("click", () => {
   showOnly(schoolsView);
 });
