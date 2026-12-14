@@ -11,12 +11,14 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
+    "@types/tabulator-tables": "^6.3.6",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2.7.3",
-    "@tauri-apps/plugin-window-state": "^2.5.1"
+    "@tauri-apps/plugin-window-state": "^2.5.1",
+    "tabulator-tables": "^6.7.1"
   }
 }
