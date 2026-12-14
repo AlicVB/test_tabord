@@ -14,10 +14,11 @@
     "windows": [
       {
         "title": "Tableau de bord",
-        "width": 1000,
+        "width": 1200,
         "height": 720,
         "minWidth": 640,
-        "minHeight": 480
+        "minHeight": 480,
+        "visible": false
       }
     ],
     "security": {
