@@ -97,6 +97,7 @@ const title = required<HTMLElement>("title");
 const classesBody = required<HTMLElement>("classes-body");
 const classesError = required<HTMLElement>("classes-error");
 const backBtn = required<HTMLButtonElement>("back-btn");
+const homeBtn = required<HTMLButtonElement>("home-btn");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
 
@@ -434,6 +435,9 @@ setupForm.addEventListener("submit", async (event) => {
 });
 
 backBtn.addEventListener("click", () => {
+  showOnly(schoolsView);
+});
+homeBtn.addEventListener("click", () => {
   showOnly(schoolsView);
 });
 

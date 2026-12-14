@@ -35,6 +35,14 @@ body {
   justify-content: space-between;
   padding: 0.5rem 0.5rem 0 0.5rem;
 }
+#app-header img {
+  height: 2.5rem;
+  padding: 0.2rem;
+  border-radius: 5px;
+}
+#app-header img:hover {
+  background-color: #627cb4;
+}
 
 #app-header h1 {
   font-size: 2rem;
@@ -45,23 +53,6 @@ body {
 .header-actions {
   display: flex;
   gap: 0.5rem;
-}
-
-.header-actions button,
-#back-btn {
-  padding: 0.45rem 0.9rem;
-  border: 1px solid #d1d5db;
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--text);
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.header-actions button:hover,
-#back-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
 }
 
 h2 {
@@ -219,8 +210,4 @@ h2 {
 
 #classes-view h2 {
   margin: 1rem 0 0.75rem;
-}
-
-#back-btn {
-  margin-bottom: 0.25rem;
 }

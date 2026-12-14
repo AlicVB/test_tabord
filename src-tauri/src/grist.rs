@@ -97,10 +97,14 @@ async fn fetch_table(
         return Err("Clé API invalide ou non autorisée.".to_string());
     }
     if status == StatusCode::NOT_FOUND {
-        return Err(format!("Document ou table introuvable ({table_id}). Vérifiez l'ID du document."));
+        return Err(format!(
+            "Document ou table introuvable ({table_id}). Vérifiez l'ID du document."
+        ));
     }
     if !status.is_success() {
-        return Err(format!("Erreur GRIST {status} lors de la récupération de {table_id}."));
+        return Err(format!(
+            "Erreur GRIST {status} lors de la récupération de {table_id}."
+        ));
     }
 
     let payload: GristRecords = response
@@ -165,9 +169,15 @@ mod tests {
     fn as_string_handles_types() {
         assert_eq!(as_string(&Value::Null), None);
         assert_eq!(as_string(&serde_json::json!("  ")), None);
-        assert_eq!(as_string(&serde_json::json!("hello")), Some("hello".to_string()));
+        assert_eq!(
+            as_string(&serde_json::json!("hello")),
+            Some("hello".to_string())
+        );
         assert_eq!(as_string(&serde_json::json!(42)), Some("42".to_string()));
-        assert_eq!(as_string(&serde_json::json!(true)), Some("true".to_string()));
+        assert_eq!(
+            as_string(&serde_json::json!(true)),
+            Some("true".to_string())
+        );
     }
 
     #[test]

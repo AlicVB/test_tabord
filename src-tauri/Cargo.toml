@@ -1,22 +1,24 @@
 [package]
-name = "ecoles-grist"
+name = "Tabord"
 version = "0.1.0"
-description = "Application de consultation des écoles et classes depuis un document GRIST"
-authors = ["AlicVB"]
-edition = "2021"
+description = "Tableau de bord de circonscription"
+authors = ["Aldric RENAUDIN <aldric.renaudin@ac-lyon.fr>"]
+license = "GPL-3.0-or-later"
+edition = "2024"
 
 [lib]
-name = "ecoles_grist_lib"
+name = "tabord_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["devtools"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tauri-plugin-opener = "2"
 
 [profile.release]
 strip = true
