@@ -92,6 +92,10 @@ function escapeHtml(value: string): string {
     .replace(/\r\n|\r|\n/g, "<br>");
 }
 
+function escapeLine(value: string): string {
+  return escapeHtml(value).replace(/<br>/g, " ");
+}
+
 function text(value: string | null): string {
   return value === null || value === "" ? "—" : escapeHtml(value);
 }
@@ -135,36 +139,6 @@ function sortedSchools(ecoles: Ecole[]): Ecole[] {
   });
 }
 
-function schoolRowHtml(ecole: Ecole, classCount: number): string {
-  const fields: string[] = [];
-  const addField = (label: string, value: string | null): void => {
-    if (value !== null && value !== "") {
-      fields.push(`<span class="field"><span class="field-label">${label}</span>${escapeHtml(value)}</span>`);
-    }
-  };
-  addField("Ref", ecole.ref_);
-  addField("RNE", ecole.rne);
-  addField("Tel", ecole.tel);
-  addField("Dir", ecole.dir);
-  addField("Tel_dir", ecole.tel_dir);
-
-  const name = ecole.nom_court === null || ecole.nom_court === "" ? `École ${ecole.id}` : escapeHtml(ecole.nom_court);
-  const nb = ecole.nb_classes === null || ecole.nb_classes === "" ? String(classCount) : escapeHtml(ecole.nb_classes);
-  const infos =
-    ecole.infos === null || ecole.infos === ""
-      ? ""
-      : `<div class="school-infos">${escapeHtml(ecole.infos)}</div>`;
-
-  return `
-    <span class="chevron">▸</span>
-    <div class="school-main">
-      <div class="school-title">${name}<span class="pill">${nb} classe${nb === "1" ? "" : "s"}</span></div>
-      <div class="school-fields">${fields.join("")}</div>
-      ${infos}
-    </div>
-  `;
-}
-
 function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): void {
   schoolsList.innerHTML = "";
   const sorted = sortedSchools(ecoles);
@@ -178,13 +152,23 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
   sorted.forEach((ecole) => {
     const classes = classesByEcole.get(ecole.id) ?? [];
 
-    const section = document.createElement("section");
+    const section = document.createElement("div");
     section.className = "school";
 
-    const row = document.createElement("div");
-    row.className = "school-row";
-    row.tabIndex = 0;
-    row.innerHTML = schoolRowHtml(ecole, classes.length);
+    const name =
+      ecole.nom_court === null || ecole.nom_court === "" ? `École ${ecole.id}` : ecole.nom_court;
+    const nb =
+      ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
+    const values: (string | null)[] = [
+      name,
+      ecole.ref_,
+      ecole.rne,
+      ecole.tel,
+      nb,
+      ecole.dir,
+      ecole.tel_dir,
+      ecole.infos,
+    ];
 
     const panel = document.createElement("div");
     panel.className = "school-classes hidden";
@@ -210,16 +194,24 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       const open = section.classList.toggle("open");
       panel.classList.toggle("hidden", !open);
     };
-    row.addEventListener("click", toggle);
-    row.addEventListener("keydown", (event) => {
+
+    const cells = values.map((value, index) => {
+      const cell = document.createElement("div");
+      cell.className = "school-cell";
+      cell.innerHTML =
+        index === 0 ? `<span class="chevron">▸</span>${escapeLine(name)}` : text(value);
+      cell.addEventListener("click", toggle);
+      return cell;
+    });
+    cells[0].tabIndex = 0;
+    cells[0].addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         toggle();
       }
     });
 
-    section.appendChild(row);
-    section.appendChild(panel);
+    section.append(...cells, panel);
     schoolsList.appendChild(section);
   });
 }

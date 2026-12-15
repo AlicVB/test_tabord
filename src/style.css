@@ -125,38 +125,57 @@ h2 {
   margin: 2rem 0;
 }
 
-.school {
-  background: var(--card);
-  border: 1px solid #e0e4ec;
-  border-radius: var(--radius);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  margin-bottom: 0.75rem;
-  overflow: hidden;
+#schools-list {
+  display: grid;
+  grid-template-columns:
+    minmax(8rem, 1.4fr)
+    minmax(4rem, 0.8fr)
+    minmax(5.5rem, 1fr)
+    minmax(6rem, 1fr)
+    minmax(3.5rem, 0.6fr)
+    minmax(7rem, 1.3fr)
+    minmax(6rem, 1fr)
+    minmax(9rem, 2fr);
+  overflow-x: auto;
 }
 
-.school-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.7rem 0.9rem;
+.school {
+  display: contents;
   cursor: pointer;
+}
+
+.school-cell {
+  padding: 0.55rem 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid #eef0f4;
+  background: var(--card);
   user-select: none;
 }
 
-.school-row:hover {
-  background: #f0f5ff;
+.school:hover .school-cell {
+  background: #e8effc;
 }
 
-.school-row:focus-visible {
+.school:nth-child(even) .school-cell {
+  background: #f2f5fb;
+}
+
+.school:nth-child(even):hover .school-cell {
+  background: #e4edfb;
+}
+
+.school-cell:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
 
 .chevron {
-  flex: 0 0 auto;
-  margin-top: 0.1rem;
+  display: inline-block;
+  margin-right: 0.4rem;
   color: var(--primary);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   transition: transform 0.15s ease;
 }
 
@@ -164,54 +183,10 @@ h2 {
   transform: rotate(90deg);
 }
 
-.school-main {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.school-title {
-  font-weight: 600;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.pill {
-  background: #e5ebf7;
-  color: var(--primary-dark);
-  border-radius: 999px;
-  padding: 0.05rem 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.school-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
-  margin-top: 0.3rem;
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.field-label {
-  display: inline-block;
-  min-width: 3.4rem;
-  font-weight: 600;
-  color: #98a1b3;
-}
-
-.school-infos {
-  margin-top: 0.3rem;
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
 .school-classes {
-  border-top: 1px solid #eef0f4;
+  grid-column: 1 / -1;
   padding: 0.25rem 0.9rem 0.6rem;
+  border-bottom: 1px solid #eef0f4;
   overflow-x: auto;
 }
 

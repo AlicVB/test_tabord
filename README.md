@@ -11,9 +11,12 @@ classes depuis un document GRIST hébergé sur <https://grist.numerique.gouv.fr>
 - **Écoles et classes chargées au démarrage** : un appel par table
   (`T_ecoles` et `T_classes` en entier), puis regroupement des classes par école
   côté interface — le dépliage est instantané.
-- **Lignes écoles** : chaque école est une ligne indépendante (nom, badge de nombre
-  de classes, Ref, RNE, Tel, Dir, Tel_dir, Infos). **Un clic plie/déplie** la liste
-  de ses classes affichée en dessous ; le bouton accueil replie toutes les écoles.
+- **Lignes écoles** : chaque école est une ligne d'une seule tenue, sans en-tête de
+  colonnes — une grille CSS de 8 colonnes (`Nom_court`, `Ref`, `RNE`, `Tel`,
+  `nb_classes`, `Dir`, `Tel_dir`, `Infos`) aligne toutes les écoles sur les mêmes
+  largeurs de champs ; le tableau des classes occupe une rangée fusionnée sur les
+  8 colonnes. **Un clic plie/déplie** la liste de classes ; le bouton accueil replie
+  toutes les écoles.
 - **Liste des classes** : tableau `Niveau`, `Titulaire`, `Compléments`, `Infos`,
   `Mails` (liens mailto), avec :
   - tri par clic sur l'en-tête de colonne et poignée en bord droit pour redimensionner ;
