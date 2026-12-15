@@ -10,8 +10,7 @@
 <body>
   <header id="app-header" class="hidden">
     <div class="header-actions">
-      <img id="home-btn" title="Retour à la liste des écoles" src="src/assets/user-home.svg"/>
-      <img id="back-btn" title="&larr; Retour à la fenêtre précédente" src="src/assets/go-previous.svg"/>
+      <img id="home-btn" title="Replier toutes les écoles" src="src/assets/user-home.svg"/>
     </div>
     <h1 id="title">Écoles</h1>
     <div class="header-actions">
@@ -42,26 +41,7 @@
 
     <section id="schools-view" class="hidden">
       <div id="schools-error" class="error hidden"></div>
-      <div class="table-wrap">
-        <table class="data-table" id="schools-table">
-          <thead>
-            <tr id="schools-head"></tr>
-          </thead>
-          <tbody id="schools-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="classes-view" class="hidden">
-      <div id="classes-error" class="error hidden"></div>
-      <div class="table-wrap">
-        <table class="data-table" id="classes-table">
-          <thead>
-            <tr id="classes-head"></tr>
-          </thead>
-          <tbody id="classes-body"></tbody>
-        </table>
-      </div>
+      <div id="schools-list"></div>
     </section>
   </main>
 </body>

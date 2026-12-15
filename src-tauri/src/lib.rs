@@ -48,6 +48,12 @@ async fn get_classes(app: AppHandle, ecole_id: i64) -> Result<Vec<grist::Classe>
     grist::fetch_classes(&CLIENT, &config.api_key, &config.doc_id, ecole_id).await
 }
 
+#[tauri::command]
+async fn get_all_classes(app: AppHandle) -> Result<Vec<grist::Classe>, String> {
+    let config = require_config(&app)?;
+    grist::fetch_all_classes(&CLIENT, &config.api_key, &config.doc_id).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -58,7 +64,8 @@ pub fn run() {
             save_config,
             forget_config,
             get_ecoles,
-            get_classes
+            get_classes,
+            get_all_classes
         ])
         .run(tauri::generate_context!())
         .expect("erreur lors du lancement de l'application");

@@ -32,6 +32,7 @@ pub struct Ecole {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Classe {
     pub id: i64,
+    pub ecole: Option<i64>,
     pub niveau: Option<String>,
     pub titulaire: Option<String>,
     pub complements: Option<String>,
@@ -58,6 +59,14 @@ fn as_string(value: &Value) -> Option<String> {
 
 fn field_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
     fields.get(name).and_then(as_string)
+}
+
+fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
+    fields.get(name).and_then(|value| match value {
+        Value::Number(n) => n.as_i64(),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    })
 }
 
 fn url_encode(value: &str) -> String {
@@ -140,6 +149,27 @@ pub fn classes_filter(ecole_id: i64) -> String {
     format!("{{\"Ecole\": [[{ecole_id}]]}}")
 }
 
+fn classe_from_record(record: GristRecord) -> Classe {
+    Classe {
+        id: record.id,
+        ecole: field_i64(&record.fields, "Ecole"),
+        niveau: field_string(&record.fields, "Niveau"),
+        titulaire: field_string(&record.fields, "Titulaire"),
+        complements: field_string(&record.fields, "Complements"),
+        infos: field_string(&record.fields, "Infos"),
+        mails: field_string(&record.fields, "Mails"),
+    }
+}
+
+pub async fn fetch_all_classes(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+) -> Result<Vec<Classe>, String> {
+    let records = fetch_table(client, api_key, doc_id, "T_classes", None).await?;
+    Ok(records.into_iter().map(classe_from_record).collect())
+}
+
 pub async fn fetch_classes(
     client: &Client,
     api_key: &str,
@@ -148,17 +178,7 @@ pub async fn fetch_classes(
 ) -> Result<Vec<Classe>, String> {
     let filter = Some(classes_filter(ecole_id));
     let records = fetch_table(client, api_key, doc_id, "T_classes", filter).await?;
-    Ok(records
-        .into_iter()
-        .map(|record| Classe {
-            id: record.id,
-            niveau: field_string(&record.fields, "Niveau"),
-            titulaire: field_string(&record.fields, "Titulaire"),
-            complements: field_string(&record.fields, "Complements"),
-            infos: field_string(&record.fields, "Infos"),
-            mails: field_string(&record.fields, "Mails"),
-        })
-        .collect())
+    Ok(records.into_iter().map(classe_from_record).collect())
 }
 
 #[cfg(test)]
@@ -178,6 +198,19 @@ mod tests {
             as_string(&serde_json::json!(true)),
             Some("true".to_string())
         );
+    }
+
+    #[test]
+    fn field_i64_parses_references() {
+        let fields = HashMap::from([
+            ("Ecole".to_string(), serde_json::json!(12)),
+            ("Texte".to_string(), serde_json::json!("34")),
+            ("Nul".to_string(), serde_json::json!(null)),
+        ]);
+        assert_eq!(field_i64(&fields, "Ecole"), Some(12));
+        assert_eq!(field_i64(&fields, "Texte"), Some(34));
+        assert_eq!(field_i64(&fields, "Nul"), None);
+        assert_eq!(field_i64(&fields, "Absent"), None);
     }
 
     #[test]
