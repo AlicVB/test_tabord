@@ -65,6 +65,14 @@ fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
     fields.get(name).and_then(|value| match value {
         Value::Number(n) => n.as_i64(),
         Value::String(s) => s.trim().parse().ok(),
+        Value::Array(t) => {
+          for v in t {
+            if v.is_number() {
+              return v.as_i64();
+            }
+          }
+          None
+        },
         _ => None,
     })
 }

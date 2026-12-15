@@ -2,7 +2,8 @@
   --primary: #2f6fed;
   --primary-dark: #1e54c7;
   --bg: #868686;
-  --card: #ffffff;
+  --card: #ccffee;
+  --expanded-card: #ccebff;
   --text: #1f2937;
   --muted: #6b7280;
   --error: #dc2626;
@@ -128,15 +129,14 @@ h2 {
 #schools-list {
   display: grid;
   grid-template-columns:
-    minmax(8rem, 1.4fr)
-    minmax(4rem, 0.8fr)
-    minmax(5.5rem, 1fr)
-    minmax(6rem, 1fr)
-    minmax(3.5rem, 0.6fr)
-    minmax(7rem, 1.3fr)
-    minmax(6rem, 1fr)
-    minmax(9rem, 2fr);
-  overflow-x: auto;
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    auto;
 }
 
 .school {
@@ -149,21 +149,23 @@ h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-bottom: 1px solid #eef0f4;
   background: var(--card);
   user-select: none;
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
 }
-
-.school:hover .school-cell {
-  background: #e8effc;
+.school-cell:first-child {
+  border-radius: 8px 0 0 8px;
 }
-
-.school:nth-child(even) .school-cell {
-  background: #f2f5fb;
+.school-cell:nth-last-child(2){
+  border-radius: 0 8px 8px 0;
 }
-
-.school:nth-child(even):hover .school-cell {
-  background: #e4edfb;
+.school.open .school-cell:nth-last-child(2){
+  border-radius: 0 8px 0 0;
+}
+.school.open .school-cell {
+  background: var(--expanded-card);
 }
 
 .school-cell:focus-visible {
@@ -185,9 +187,10 @@ h2 {
 
 .school-classes {
   grid-column: 1 / -1;
-  padding: 0.25rem 0.9rem 0.6rem;
-  border-bottom: 1px solid #eef0f4;
   overflow-x: auto;
+  background-color: var(--expanded-card);
+  margin-left: 15px;
+  border-radius: 0 0 8px 8px;
 }
 
 .empty-list {
