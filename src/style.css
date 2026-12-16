@@ -2,7 +2,8 @@
   --primary: #2f6fed;
   --primary-dark: #1e54c7;
   --bg: #868686;
-  --card: #ffffff;
+  --card: #ccffee;
+  --expanded-card: #ccebff;
   --text: #1f2937;
   --muted: #6b7280;
   --error: #dc2626;
@@ -125,11 +126,79 @@ h2 {
   margin: 2rem 0;
 }
 
-.table-wrap {
+#schools-list {
+  display: grid;
+  grid-template-columns:
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    max-content
+    auto;
+}
+
+.school {
+  display: contents;
+  cursor: pointer;
+}
+
+.school-cell {
+  padding: 0.55rem 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  user-select: none;
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
+}
+.school-cell:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.school-cell:nth-last-child(2){
+  border-radius: 0 8px 8px 0;
+}
+.school.open .school-cell:nth-last-child(2){
+  border-radius: 0 8px 0 0;
+}
+.school.open .school-cell {
+  background: #99d3f9;
+}
+
+.school-cell:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.chevron {
+  display: inline-block;
+  margin-right: 0.4rem;
+  color: var(--primary);
+  font-size: 0.9rem;
+  transition: transform 0.15s ease;
+}
+
+.school.open .chevron {
+  transform: rotate(90deg);
+}
+
+.school-classes {
+  grid-column: 1 / -1;
   overflow-x: auto;
+  background-color: var(--expanded-card);
+  margin-left: 15px;
+  border-radius: 0 0 8px 8px;
+}
+.school-classes tr:first-child {
+  border-top: 1px solid var(--bg);
+}
+.empty-list {
+  text-align: center;
+  color: var(--muted);
+  padding: 2rem 0;
 }
 
 .data-table {
@@ -187,14 +256,6 @@ h2 {
   border-bottom: none;
 }
 
-#schools-body tr {
-  cursor: pointer;
-}
-
-#schools-body tr:hover {
-  background: #f0f5ff;
-}
-
 .data-table a {
   color: var(--primary);
   word-break: break-all;
@@ -204,8 +265,4 @@ h2 {
   text-align: center;
   color: var(--muted);
   padding: 1.5rem !important;
-}
-
-#classes-view h2 {
-  margin: 1rem 0 0.75rem;
 }
