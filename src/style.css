@@ -165,7 +165,7 @@ h2 {
   border-radius: 0 8px 0 0;
 }
 .school.open .school-cell {
-  background: var(--expanded-card);
+  background: #99d3f9;
 }
 
 .school-cell:focus-visible {
@@ -192,7 +192,9 @@ h2 {
   margin-left: 15px;
   border-radius: 0 0 8px 8px;
 }
-
+.school-classes tr:first-child {
+  border-top: 1px solid var(--bg);
+}
 .empty-list {
   text-align: center;
   color: var(--muted);

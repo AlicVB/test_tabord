@@ -7,6 +7,27 @@ use tauri::AppHandle;
 
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(reqwest::Client::new);
 
+const NIVEAUX: [&str; 10] = [
+    "PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "ULIS", "UEMA",
+];
+
+fn rang(niveau: &str) -> usize {
+    NIVEAUX
+        .iter()
+        .position(|&n| n == niveau)
+        .unwrap_or(NIVEAUX.len()) // niveau inconnu -> après tous les connus
+}
+
+fn cle_niveau(classe: &grist::Classe) -> Vec<(usize, String)> {
+    match &classe.niveau {
+        Some(n) => n
+            .split('-')
+            .map(|partie| (rang(partie), partie.to_string()))
+            .collect(),
+        None => vec![(usize::MAX, String::new())],
+    }
+}
+
 fn require_config(app: &AppHandle) -> Result<Config, String> {
     config::load_config(app)?.ok_or_else(|| {
         "Aucune configuration enregistrée. Renseignez la clé API et l'ID du document.".to_string()
@@ -51,7 +72,9 @@ async fn get_classes(app: AppHandle, ecole_id: i64) -> Result<Vec<grist::Classe>
 #[tauri::command]
 async fn get_all_classes(app: AppHandle) -> Result<Vec<grist::Classe>, String> {
     let config = require_config(&app)?;
-    grist::fetch_all_classes(&CLIENT, &config.api_key, &config.doc_id).await
+    let mut classes = grist::fetch_all_classes(&CLIENT, &config.api_key, &config.doc_id).await?;
+    classes.sort_by_key(cle_niveau);
+    Ok(classes)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

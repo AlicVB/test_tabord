@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { createTableController, type ColumnDef } from "./tables";
 
 interface Ecole {
   id: number;
@@ -16,6 +15,8 @@ interface Ecole {
 interface Classe {
   id: number;
   ecole: number | null;
+  effectif: number | null;
+  effectif_par_niveau: string | null;
   niveau: string | null;
   titulaire: string | null;
   complements: string | null;
@@ -96,21 +97,8 @@ function escapeLine(value: string): string {
   return escapeHtml(value).replace(/<br>/g, " ");
 }
 
-function text(value: string | null): string {
-  return value === null || value === "" ? "—" : escapeHtml(value);
-}
-
-function renderMails(mails: string | null): string {
-  if (!mails) {
-    return "—";
-  }
-  const addresses = mails.split(/[,;\s]+/).filter((mail) => mail.includes("@"));
-  if (addresses.length === 0) {
-    return escapeHtml(mails);
-  }
-  return addresses
-    .map((mail) => `<a href="mailto:${escapeHtml(mail)}">${escapeHtml(mail)}</a>`)
-    .join(", ");
+function text(value: string | number | null): string {
+  return value === null || value === "" ? "" : escapeHtml(value.toString());
 }
 
 function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void {
@@ -119,14 +107,6 @@ function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void
     button.textContent = label;
   }
 }
-
-const classColumns: ColumnDef<Classe>[] = [
-  { key: "niveau", label: "Niveau", raw: (c) => c.niveau, html: (c) => text(c.niveau) },
-  { key: "titulaire", label: "Titulaire", raw: (c) => c.titulaire, html: (c) => text(c.titulaire) },
-  { key: "complements", label: "Compléments", raw: (c) => c.complements, html: (c) => text(c.complements) },
-  { key: "infos", label: "Infos", raw: (c) => c.infos, html: (c) => text(c.infos) },
-  { key: "mails", label: "Mails", raw: (c) => c.mails, html: (c) => renderMails(c.mails) },
-];
 
 function sortedSchools(ecoles: Ecole[]): Ecole[] {
   return [...ecoles].sort((a, b) => {
@@ -174,21 +154,25 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     panel.className = "school-classes hidden";
     const table = document.createElement("table");
     table.className = "data-table";
-    table.innerHTML = "<thead><tr></tr></thead><tbody></tbody>";
+    table.innerHTML = "<tbody></tbody>";
     panel.appendChild(table);
 
-    const headRow = table.querySelector("tr");
     const body = table.querySelector("tbody");
-    if (!headRow || !body) {
+    if (!body) {
       throw new Error("Table de classes mal initialisée");
     }
-    createTableController<Classe>({
-      name: `classes-${ecole.id}`,
-      headRow,
-      body,
-      emptyMessage: "Aucune classe pour cette école.",
-      columns: classColumns,
-    }).set(classes);
+    let t = "";
+    classes.forEach((classe) => {
+      t += "<tr><td>" + text(classe.niveau) + "<td>";
+      let eff = text(classe.effectif_par_niveau);
+      if (eff != "") eff = " (" + eff + ")";
+      t += "<td>" + text(classe.effectif) + eff + "<td>";
+      t += "<td>" + text(classe.titulaire) + "<td>";
+      t += "<td>" + text(classe.complements) + "<td>";
+      t += "<td>" + text(classe.infos) + "<td>";
+      t += "<td>" + "mails" + "<td></tr>";
+    });
+    body.innerHTML = t;
 
     const toggle = (): void => {
       const open = section.classList.toggle("open");

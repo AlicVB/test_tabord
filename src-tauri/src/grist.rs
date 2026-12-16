@@ -33,6 +33,8 @@ pub struct Ecole {
 pub struct Classe {
     pub id: i64,
     pub ecole: Option<i64>,
+    pub effectif: Option<i64>,
+    pub effectif_par_niveau: Option<String>,
     pub niveau: Option<String>,
     pub titulaire: Option<String>,
     pub complements: Option<String>,
@@ -161,6 +163,8 @@ fn classe_from_record(record: GristRecord) -> Classe {
     Classe {
         id: record.id,
         ecole: field_i64(&record.fields, "Ecole"),
+        effectif: field_i64(&record.fields, "Effectif"),
+        effectif_par_niveau: field_string(&record.fields, "Effectif_par_niveau"),
         niveau: field_string(&record.fields, "Niveau"),
         titulaire: field_string(&record.fields, "Titulaire"),
         complements: field_string(&record.fields, "Complements"),
