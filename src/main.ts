@@ -9,7 +9,9 @@ interface Ecole {
   nb_classes: string | null;
   dir: string | null;
   tel_dir: string | null;
+  jours_decharge: string | null;
   infos: string | null;
+  commune: string | null;
 }
 
 interface Classe {
@@ -159,7 +161,17 @@ function escapeLine(value: string): string {
 }
 
 function text(value: string | number | null): string {
-  return value === null || value === "" ? "" : escapeHtml(value.toString());
+  return typeof value === 'undefined' || value === null || value === "" ? "" : escapeHtml(value.toString());
+}
+function format_tel(value: string | null): string {
+  if (typeof value === 'undefined' || value === null || value === "" || value === "?") return "";
+  let tt = text(value).split("<br>").join(",").split(",");
+  let rep = "";
+  tt.forEach((val) => {
+    let v = val.replaceAll(" ", ".");
+    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";
+  });
+  return rep;
 }
 
 function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void {
@@ -169,28 +181,16 @@ function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void
   }
 }
 
-function sortedSchools(ecoles: Ecole[]): Ecole[] {
-  return [...ecoles].sort((a, b) => {
-    const va = a.nom_court ?? "";
-    const vb = b.nom_court ?? "";
-    if (va === "" && vb === "") return 0;
-    if (va === "") return 1;
-    if (vb === "") return -1;
-    return collator.compare(va, vb);
-  });
-}
-
 function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): void {
   schoolsList.innerHTML = "";
-  const sorted = sortedSchools(ecoles);
-  if (sorted.length === 0) {
+  if (ecoles.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-list";
     empty.textContent = "Aucune école dans la table T_ecoles.";
     schoolsList.appendChild(empty);
     return;
   }
-  sorted.forEach((ecole) => {
+  ecoles.forEach((ecole) => {
     const classes = classesByEcole.get(ecole.id) ?? [];
 
     const section = document.createElement("div");
@@ -200,14 +200,18 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       ecole.nom_court === null || ecole.nom_court === "" ? `École ${ecole.id}` : ecole.nom_court;
     const nb =
       ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
+    const commune =
+      ecole.commune === null ? "--" : ecole.commune.toUpperCase().substring(0,2);
     const values: (string | null)[] = [
+      commune,
       name,
       ecole.ref_,
       ecole.rne,
-      ecole.tel,
+      format_tel(ecole.tel),
       nb,
       ecole.dir,
-      ecole.tel_dir,
+      ecole.jours_decharge,
+      format_tel(ecole.tel_dir),
       ecole.infos,
     ];
 
@@ -253,8 +257,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     const cells = values.map((value, index) => {
       const cell = document.createElement("div");
       cell.className = "school-cell";
-      cell.innerHTML =
-        index === 0 ? `<span class="chevron">▸</span>${escapeLine(name)}` : text(value);
+      cell.innerHTML = value === null ? "" : value;
       cell.addEventListener("click", toggle);
       return cell;
     });
@@ -292,6 +295,7 @@ async function fetchData(): Promise<{ ecoles: Ecole[]; classes: Classe[] }> {
     invoke<Ecole[]>("get_ecoles"),
     invoke<Classe[]>("get_all_classes"),
   ]);
+  console.log(ecoles);
   return { ecoles, classes };
 }
 
@@ -339,7 +343,7 @@ async function refreshInBackground(docId: string): Promise<void> {
 }
 
 async function init(): Promise<void> {
-  try {
+  //try {
     const config = await invoke<GristConfig | null>("get_config");
     if (config && config.doc_id) {
       show(header);
@@ -358,9 +362,9 @@ async function init(): Promise<void> {
       await loadAll(config.doc_id);
       return;
     }
-  } catch (error) {
+  /*} catch (error) {
     showError(setupError, String(error));
-  }
+  }*/
   showOnly(setupView);
   apiKeyInput.focus();
 }

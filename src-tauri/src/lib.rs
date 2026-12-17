@@ -60,7 +60,9 @@ fn forget_config(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 async fn get_ecoles(app: AppHandle) -> Result<Vec<grist::Ecole>, String> {
     let config = require_config(&app)?;
-    grist::fetch_ecoles(&CLIENT, &config.api_key, &config.doc_id).await
+    let mut ecoles = grist::fetch_ecoles(&CLIENT, &config.api_key, &config.doc_id).await?;
+    ecoles.sort_by(|a, b| (&a.commune, &a.nom_court).cmp(&(&b.commune, &b.nom_court)));
+    Ok(ecoles)
 }
 
 #[tauri::command]

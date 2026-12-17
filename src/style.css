@@ -152,6 +152,8 @@ h2 {
     max-content
     max-content
     max-content
+    max-content
+    max-content
     auto;
 }
 
@@ -161,18 +163,30 @@ h2 {
 }
 
 .school-cell {
-  padding: 0.55rem 0.75rem;
+  padding: 0.4rem 0.65rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   background: var(--card);
   user-select: none;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   margin-top: 5px;
 }
 .school-cell:first-child {
   border-radius: 8px 0 0 8px;
+  padding-right: 0;
+  font-size: 0.8rem;
+  font-family: monospace;
+}
+.school-cell:nth-child(2) {
+  font-weight: bold;
+}
+.school-cell:nth-child(4),
+.school-cell:nth-child(5),
+.school-cell:nth-child(9) {
+  font-family: monospace;
 }
 .school-cell:nth-last-child(2){
   border-radius: 0 8px 8px 0;

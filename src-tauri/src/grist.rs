@@ -26,7 +26,9 @@ pub struct Ecole {
     pub nb_classes: Option<String>,
     pub dir: Option<String>,
     pub tel_dir: Option<String>,
+    pub jours_decharge: Option<String>,
     pub infos: Option<String>,
+    pub commune: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -150,6 +152,8 @@ pub async fn fetch_ecoles(
             nb_classes: field_string(&record.fields, "nb_classes"),
             dir: field_string(&record.fields, "Dir"),
             tel_dir: field_string(&record.fields, "Tel_dir"),
+            jours_decharge: field_string(&record.fields, "Jours_decharge_2"),
+            commune: field_string(&record.fields, "Commune"),
             infos: field_string(&record.fields, "Infos"),
         })
         .collect())
