@@ -31,8 +31,6 @@ interface GristConfig {
   doc_id: string;
 }
 
-const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
-
 function required<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) {
@@ -156,10 +154,6 @@ function escapeHtml(value: string): string {
     .replace(/\r\n|\r|\n/g, "<br>");
 }
 
-function escapeLine(value: string): string {
-  return escapeHtml(value).replace(/<br>/g, " ");
-}
-
 function text(value: string | number | null): string {
   return typeof value === 'undefined' || value === null || value === "" ? "" : escapeHtml(value.toString());
 }
@@ -254,7 +248,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       panel.classList.remove("hidden");
     }
 
-    const cells = values.map((value, index) => {
+    const cells = values.map((value) => {
       const cell = document.createElement("div");
       cell.className = "school-cell";
       cell.innerHTML = value === null ? "" : value;
