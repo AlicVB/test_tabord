@@ -8,26 +8,23 @@ classes depuis un document GRIST hébergé sur <https://grist.numerique.gouv.fr>
 
 - **Premier lancement** : l'application demande la clé API GRIST et l'ID du document,
   puis les enregistre localement (dossier de données de l'app).
-- **Écoles et classes chargées au démarrage** : un appel par table
-  (`T_ecoles` et `T_classes` en entier), puis regroupement des classes par école
-  côté interface — le dépliage est instantané.
 - **Lignes écoles** : chaque école est une ligne d'une seule tenue, sans en-tête de
   colonnes — une grille CSS de 8 colonnes (`Nom_court`, `Ref`, `RNE`, `Tel`,
   `nb_classes`, `Dir`, `Tel_dir`, `Infos`) aligne toutes les écoles sur les mêmes
   largeurs de champs ; le tableau des classes occupe une rangée fusionnée sur les
   8 colonnes. **Un clic plie/déplie** la liste de classes ; le bouton accueil replie
   toutes les écoles.
-- **Liste des classes** : tableau `Niveau`, `Titulaire`, `Compléments`, `Infos`,
-  `Mails` (liens mailto), avec :
-  - tri par clic sur l'en-tête de colonne et poignée en bord droit pour redimensionner ;
-    largeurs et tris enregistrés localement (webview storage) et restaurés au lancement ;
-  - sélection rectangulaire de cellules à la souris (clic-glisser), `Échap` ou clic
-    ailleurs pour effacer ;
-  - copie de la plage sélectionnée via `Ctrl+C` ou clic droit → « Copier » : format
-    TSV directement collable dans Excel ou LibreOffice Calc.
+- **Mode hors ligne** : chaque chargement réussi est mémorisé localement (webview
+  storage, clé `tabord.data-cache.v1`, rattaché à l'ID du document). Au démarrage,
+  les données en mémoire sont affichées immédiatement, puis une mise à jour est
+  tentée en arrière-plan ; l'interface est ensuite rafraîchie à l'identique
+  (écoles dépliées conservées). Le bandeau indique la date de la dernière
+  récupération à côté de l'icône de rechargement (« Mise à jour… » pendant un
+  chargement, mention d'échec si le réseau est indisponible — les données en
+  cache restent affichées).
+- **Bouton de rechargement** : déclenche la même mise à jour en arrière-plan et
+  rafraîchit l'interface sans effacer l'affichage courant.
 - Bouton **Paramètres** dans l'en-tête pour changer la clé API ou l'ID du document.
-
-La gestion des tableaux (tri, largeurs, sélection, copie) est isolée dans `src/tables.ts`.
 
 ## API utilisée
 

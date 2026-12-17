@@ -54,6 +54,22 @@ body {
   gap: 0.5rem;
 }
 
+.last-fetch {
+  align-self: center;
+  color: #f0f0f0;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.last-fetch.error {
+  color: #ffe08a;
+}
+
+.header-actions img.busy {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 h2 {
   margin-bottom: 0.75rem;
 }
