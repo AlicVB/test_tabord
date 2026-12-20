@@ -68,6 +68,10 @@ const statusMessage = required<HTMLElement>("status-message");
 const schoolsView = required<HTMLElement>("schools-view");
 const schoolsList = required<HTMLElement>("schools-list");
 const schoolsError = required<HTMLElement>("schools-error");
+const ecoleDetailView = required<HTMLElement>("ecole-detail-view");
+const ecoleDetailContent = required<HTMLElement>("ecole-detail-content");
+const backToListBtn = required<HTMLButtonElement>("back-to-list-btn");
+const printFicheBtn = required<HTMLButtonElement>("print-fiche-btn");
 const title = required<HTMLElement>("title");
 const lastFetch = required<HTMLElement>("last-fetch");
 const homeBtn = required<HTMLButtonElement>("home-btn");
@@ -156,7 +160,7 @@ function hideError(el: HTMLElement): void {
 }
 
 function showOnly(view: HTMLElement | null): void {
-  [setupView, statusView, schoolsView].forEach(hide);
+  [setupView, statusView, schoolsView, ecoleDetailView].forEach(hide);
   if (view) {
     show(view);
   }
@@ -280,9 +284,108 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       }
     });
 
-    section.append(...cells, panel);
+    const ficheBtn = document.createElement("button");
+    ficheBtn.className = "fiche-btn no-print";
+    ficheBtn.type = "button";
+    ficheBtn.title = "Voir la fiche école";
+    ficheBtn.textContent = "📄";
+    ficheBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      showEcoleDetail(ecole, classes);
+    });
+
+    section.append(...cells, ficheBtn, panel);
     schoolsList.appendChild(section);
   });
+}
+
+function detailRow(label: string, value: string): string {
+  if (!value) return "";
+  return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${value}</span></div>`;
+}
+
+function detailSection(title: string, rows: string): string {
+  if (!rows) return "";
+  return `<div class="detail-section"><h3>${title}</h3>${rows}</div>`;
+}
+
+function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
+  const nom = ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`;
+  const today = new Date().toLocaleDateString("fr-FR");
+
+  const coords = [
+    detailRow("RNE", text(ecole.rne)),
+    detailRow("Tél", format_tel(ecole.tel)),
+    detailRow("Adresse", text(ecole.adresse)),
+    detailRow("Nb classes", text(ecole.nb_classes) || String(classes.length)),
+    detailRow("Collège secteur", text(ecole.college)),
+    detailRow("Site web / ENT", text(ecole.site_web)),
+  ].join("");
+
+  const direction = [
+    detailRow("Nom", text(ecole.dir)),
+    detailRow("Tél", format_tel(ecole.tel_dir)),
+    detailRow("Décharge", text(ecole.decharge)),
+    detailRow("Jours de décharge", text(ecole.jours_decharge)),
+    detailRow("Adjoint(e)", text(ecole.adjoint)),
+    detailRow("Référent EAC", text(ecole.ref_peac)),
+    detailRow("Réf. numérique", text(ecole.ref_num)),
+  ].join("");
+
+  const mairie = [
+    detailRow("Maire", text(ecole.maire)),
+    detailRow("Tél mairie", format_tel(ecole.tel_mairie)),
+    detailRow("Mail mairie", text(ecole.mail_mairie)),
+    detailRow("ATSEM", text(ecole.atsem)),
+    detailRow("Resp. scolaire", text(ecole.resp_scolaire)),
+  ].join("");
+
+  const horaires = [
+    detailRow("Matin", text(ecole.horaires_matin)),
+    detailRow("Après-midi", text(ecole.horaire_am)),
+    detailRow("Récréations", text(ecole.recreations)),
+  ].join("");
+
+  let classesRows = "";
+  classes.forEach((classe) => {
+    const eff = text(classe.effectif);
+    const effParNiv = text(classe.effectif_par_niveau);
+    const effectif = effParNiv ? `${eff} (${effParNiv})` : eff;
+    classesRows += `<tr>
+      <td>${text(classe.niveau)}</td>
+      <td>${effectif}</td>
+      <td>${text(classe.titulaire)}</td>
+      <td>${text(classe.complements)}</td>
+      <td>${text(classe.infos)}</td>
+    </tr>`;
+  });
+
+  const classesTable = classes.length > 0 ? `
+    <div class="detail-section fiche-classes">
+      <h3>Enseignants titulaires d'une classe</h3>
+      <table class="fiche-classes-table">
+        <thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Compléments</th><th>Infos</th></tr></thead>
+        <tbody>${classesRows}</tbody>
+      </table>
+    </div>` : "";
+
+  ecoleDetailContent.innerHTML = `
+    <div class="fiche-a4">
+      <header class="fiche-header">
+        <h1>${text(nom)}</h1>
+        <span class="fiche-date">Mis à jour le ${today}</span>
+      </header>
+      <div class="fiche-columns">
+        ${detailSection("École", coords)}
+        ${detailSection("Direction", direction)}
+        ${detailSection("Mairie", mairie)}
+      </div>
+      ${horaires ? `<div class="detail-section fiche-horaires"><h3>Horaires d'enseignement</h3><div class="horaires-inline">${horaires}</div></div>` : ""}
+      ${classesTable}
+    </div>`;
+
+  showOnly(ecoleDetailView);
+  title.textContent = "Fiche école";
 }
 
 function groupByEcole(classes: Classe[]): Map<number, Classe[]> {
@@ -423,6 +526,15 @@ settingsBtn.addEventListener("click", () => {
   hideError(setupError);
   showOnly(setupView);
   apiKeyInput.focus();
+});
+
+backToListBtn.addEventListener("click", () => {
+  showOnly(schoolsView);
+  title.textContent = "Liste des écoles";
+});
+
+printFicheBtn.addEventListener("click", () => {
+  window.print();
 });
 
 void init();
