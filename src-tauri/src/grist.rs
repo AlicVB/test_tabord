@@ -20,6 +20,7 @@ struct GristRecord {
 pub struct Ecole {
     pub id: i64,
     pub nom_court: Option<String>,
+    pub nom_complet: Option<String>,
     pub ref_: Option<String>,
     pub rne: Option<String>,
     pub tel: Option<String>,
@@ -29,6 +30,22 @@ pub struct Ecole {
     pub jours_decharge: Option<String>,
     pub infos: Option<String>,
     pub commune: Option<String>,
+    pub adresse: Option<String>,
+    pub college: Option<String>,
+    pub site_web: Option<String>,
+    pub decharge: Option<String>,
+    pub adjoint: Option<String>,
+    pub ref_peac: Option<String>,
+    pub ref_num: Option<String>,
+    pub mairie: Option<String>,
+    pub maire: Option<String>,
+    pub resp_scolaire: Option<String>,
+    pub tel_mairie: Option<String>,
+    pub mail_mairie: Option<String>,
+    pub atsem: Option<String>,
+    pub horaires_matin: Option<String>,
+    pub horaire_am: Option<String>,
+    pub recreations: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -146,6 +163,7 @@ pub async fn fetch_ecoles(
         .map(|record| Ecole {
             id: record.id,
             nom_court: field_string(&record.fields, "Nom_court"),
+            nom_complet: field_string(&record.fields, "Nom_complet"),
             ref_: field_string(&record.fields, "Ref"),
             rne: field_string(&record.fields, "RNE"),
             tel: field_string(&record.fields, "Tel"),
@@ -155,6 +173,23 @@ pub async fn fetch_ecoles(
             jours_decharge: field_string(&record.fields, "Jours_decharge_2"),
             commune: field_string(&record.fields, "Commune"),
             infos: field_string(&record.fields, "Infos"),
+            adresse: field_string(&record.fields, "Adresse"),
+            college: field_string(&record.fields, "College"),
+            site_web: field_string(&record.fields, "Site_web"),
+            decharge: field_string(&record.fields, "Decharge"),
+            adjoint: field_string(&record.fields, "Adjoints"),
+            ref_peac: field_string(&record.fields, "Ref_PEAC"),
+            ref_num: field_string(&record.fields, "Ref_Num"),
+            mairie: field_string(&record.fields, "Mairie"),
+            maire: field_string(&record.fields, "Maire"),
+            resp_scolaire: field_string(&record.fields, "Resp_scolaire"),
+            tel_mairie: field_string(&record.fields, "Tel_mairie"),
+            mail_mairie: field_string(&record.fields, "mail_mairie"),
+            atsem: field_string(&record.fields, "Atsem"),
+            horaires_matin: field_string(&record.fields, "Horiares_matin"),
+            horaire_am: field_string(&record.fields, "Horaires_am"),
+            recreations: field_string(&record.fields, "recreations"),
+
         })
         .collect())
 }

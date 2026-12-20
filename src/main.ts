@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 interface Ecole {
   id: number;
   nom_court: string | null;
+  nom_complet: string | null;
   ref_: string | null;
   rne: string | null;
   tel: string | null;
@@ -12,6 +13,22 @@ interface Ecole {
   jours_decharge: string | null;
   infos: string | null;
   commune: string | null;
+  adresse: string | null;
+  college: string | null;
+  site_web: string | null;
+  decharge: string | null;
+  adjoint: string | null;
+  ref_peac: string | null;
+  ref_num: string | null;
+  mairie: string | null;
+  maire: string | null;
+  resp_scolaire: string | null;
+  tel_mairie: string | null;
+  mail_mairie: string | null;
+  atsem: string | null;
+  horaires_matin: string | null;
+  horaire_am: string | null;
+  recreations: string | null;
 }
 
 interface Classe {
