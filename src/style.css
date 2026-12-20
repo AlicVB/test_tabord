@@ -338,9 +338,11 @@ h2 {
 .fiche-a4 {
   background: #fff;
   color: #1a1a1a;
+  font-family: Arial, "Segoe UI", system-ui, sans-serif;
+  font-size: 11pt;
   max-width: 210mm;
   margin: 0 auto;
-  padding: 12mm;
+  padding: 1cm;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
@@ -348,43 +350,46 @@ h2 {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  border-bottom: 2px solid #1a1a1a;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
+  border-bottom: 2pt solid var(--primary);
+  padding-bottom: 2mm;
+  margin-bottom: 4mm;
 }
 .fiche-header h1 {
-  font-size: 1.4rem;
-  color: #1a1a1a;
+  font-size: 16pt;
+  color: var(--primary-dark);
 }
 .fiche-date {
-  font-size: 0.75rem;
+  font-size: 9pt;
   color: #666;
 }
 
-.fiche-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.fiche-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5mm;
+  margin-bottom: 4mm;
 }
 
 .detail-section h3 {
-  font-size: 0.85rem;
+  font-size: 10pt;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #444;
-  border-bottom: 1px solid #ddd;
-  padding-bottom: 0.2rem;
-  margin-bottom: 0.4rem;
+  letter-spacing: 0.04em;
+  color: var(--primary-dark);
+  background: #e8f0fe;
+  border-left: 3pt solid var(--primary);
+  padding: 1mm 2mm;
+  margin-bottom: 2mm;
 }
 
 .detail-row {
   display: flex;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.5;
+  gap: 2mm;
+  font-size: 10pt;
+  line-height: 1.4;
+  margin-bottom: 0.8mm;
 }
 .detail-label {
-  min-width: 110px;
+  min-width: 24mm;
   color: #666;
   flex-shrink: 0;
 }
@@ -397,22 +402,37 @@ h2 {
   text-decoration: none;
 }
 
+.fiche-horaires {
+  margin-bottom: 4mm;
+}
+.horaires-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 8mm;
+}
+.horaires-inline .detail-row {
+  margin-bottom: 0;
+}
+
 .fiche-classes-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.75rem;
+  font-size: 9.5pt;
 }
 .fiche-classes-table th,
 .fiche-classes-table td {
   text-align: left;
-  padding: 0.3rem 0.5rem;
-  border-bottom: 1px solid #e5e5e5;
+  padding: 1mm 2mm;
+  border-bottom: 0.5pt solid #e5e5e5;
   vertical-align: top;
 }
 .fiche-classes-table th {
-  background: #f5f5f5;
+  background: var(--primary);
+  color: #fff;
   font-weight: 600;
-  color: #444;
+}
+.fiche-classes-table tbody tr:nth-child(even) {
+  background: #f4f8ff;
 }
 
 /* === Impression A4 === */
@@ -434,9 +454,6 @@ h2 {
     padding: 0;
     margin: 0;
   }
-  .fiche-header h1 {
-    font-size: 1.2rem;
-  }
   .detail-section {
     page-break-inside: avoid;
   }
@@ -445,6 +462,6 @@ h2 {
   }
   @page {
     size: A4;
-    margin: 10mm;
+    margin: 1cm;
   }
 }

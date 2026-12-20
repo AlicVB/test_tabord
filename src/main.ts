@@ -361,7 +361,7 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
   });
 
   const classesTable = classes.length > 0 ? `
-    <div class="detail-section">
+    <div class="detail-section fiche-classes">
       <h3>Enseignants titulaires d'une classe</h3>
       <table class="fiche-classes-table">
         <thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Compléments</th><th>Infos</th></tr></thead>
@@ -375,13 +375,13 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
         <h1>${text(nom)}</h1>
         <span class="fiche-date">Mis à jour le ${today}</span>
       </header>
-      <div class="fiche-body">
+      <div class="fiche-columns">
         ${detailSection("École", coords)}
         ${detailSection("Direction", direction)}
         ${detailSection("Mairie", mairie)}
-        ${detailSection("Horaires d'enseignement", horaires)}
-        ${classesTable}
       </div>
+      ${horaires ? `<div class="detail-section fiche-horaires"><h3>Horaires d'enseignement</h3><div class="horaires-inline">${horaires}</div></div>` : ""}
+      ${classesTable}
     </div>`;
 
   showOnly(ecoleDetailView);
