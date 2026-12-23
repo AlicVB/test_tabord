@@ -304,29 +304,36 @@ function detailRow(label: string, value: string): string {
   return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${value}</span></div>`;
 }
 
-function detailSection(title: string, rows: string): string {
+function detailSection(title: string, rows: string, cardClass = ""): string {
   if (!rows) return "";
-  return `<div class="detail-section"><h3>${title}</h3>${rows}</div>`;
+  return `<div class="detail-section ${cardClass}"><h3>${title}</h3>${rows}</div>`;
 }
 
 function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
   const nom = ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`;
   const today = new Date().toLocaleDateString("fr-FR");
 
+  const pills = [
+    ecole.rne ? `<span class="pill">RNE <b>${text(ecole.rne)}</b></span>` : "",
+    ecole.tel ? `<span class="pill">Tél <b>${format_tel(ecole.tel)}</b></span>` : "",
+    `<span class="pill">Classes <b>${text(ecole.nb_classes) || classes.length}</b></span>`,
+    `<span class="pill">Mis à jour le <b>${today}</b></span>`,
+  ].filter(Boolean).join("");
+
   const coords = [
-    detailRow("RNE", text(ecole.rne)),
-    detailRow("Tél", format_tel(ecole.tel)),
     detailRow("Adresse", text(ecole.adresse)),
-    detailRow("Nb classes", text(ecole.nb_classes) || String(classes.length)),
     detailRow("Collège secteur", text(ecole.college)),
     detailRow("Site web / ENT", text(ecole.site_web)),
   ].join("");
 
+  const dirNom = ecole.dir
+    ? text(ecole.dir) + (ecole.jours_decharge
+        ? ` (${text(ecole.jours_decharge).replace(/,\s*/g, "-")})`
+        : "")
+    : "";
   const direction = [
-    detailRow("Nom", text(ecole.dir)),
+    detailRow("Nom", dirNom),
     detailRow("Tél", format_tel(ecole.tel_dir)),
-    detailRow("Décharge", text(ecole.decharge)),
-    detailRow("Jours de décharge", text(ecole.jours_decharge)),
     detailRow("Adjoint(e)", text(ecole.adjoint)),
     detailRow("Référent EAC", text(ecole.ref_peac)),
     detailRow("Réf. numérique", text(ecole.ref_num)),
@@ -373,14 +380,14 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
     <div class="fiche-a4">
       <header class="fiche-header">
         <h1>${text(nom)}</h1>
-        <span class="fiche-date">Mis à jour le ${today}</span>
+        <div class="pills">${pills}</div>
       </header>
       <div class="fiche-columns">
-        ${detailSection("École", coords)}
-        ${detailSection("Direction", direction)}
-        ${detailSection("Mairie", mairie)}
+        ${detailSection("École", coords, "card-ecole")}
+        ${detailSection("Horaires / Récréations", horaires, "card-horaires")}
+        ${detailSection("Direction", direction, "card-direction")}
+        ${detailSection("Mairie", mairie, "card-mairie")}
       </div>
-      ${horaires ? `<div class="detail-section fiche-horaires"><h3>Horaires d'enseignement</h3><div class="horaires-inline">${horaires}</div></div>` : ""}
       ${classesTable}
     </div>`;
 
