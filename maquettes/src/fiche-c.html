@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #d7d7d7; font-family: Arial, 'Liberation Sans', sans-serif; }
+  .fiche { width: 210mm; margin: 0 auto; background: #fff; padding: 1cm;
+           font-size: 9pt; color: #1a1a1a; }
+  .row { display: flex; gap: 2mm; font-size: 8.5pt; line-height: 1.35; margin-bottom: 0.7mm; }
+  .label { min-width: 20mm; flex-shrink: 0; color: rgba(0,0,0,.55); }
+  .value { word-break: break-word; }
+  table.classes { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  table.classes th, table.classes td { text-align: left; padding: 1mm 2mm;
+    border-bottom: 0.4pt solid #e3e3e3; vertical-align: top; }
+  table.classes th { color: #fff; font-weight: 600; }
+  table.classes tbody tr:nth-child(even) td { background: #f4f8ff; }
+
+  .header { background: #e8f0fe; border-radius: 2.5mm; padding: 2.5mm 3.5mm;
+    margin-bottom: 3mm; }
+  .header h1 { font-size: 14pt; color: #1e54c7; margin-bottom: 1.5mm; }
+  .pills { display: flex; gap: 2mm; flex-wrap: wrap; }
+  .pill { background: #fff; border: 0.4pt solid #b9ccf5; border-radius: 5mm;
+    padding: 0.8mm 3mm; font-size: 8pt; color: #1e54c7; }
+  .pill b { color: #1a1a1a; font-weight: 600; }
+  .blocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm;
+    margin-bottom: 3mm; }
+  .block { border: 0.5pt solid #e0e0e0; border-radius: 2mm; padding: 2mm 2.5mm; }
+  .block h3 { display: inline-block; color: #fff; font-size: 8pt; text-transform: uppercase;
+    letter-spacing: .03em; border-radius: 1.5mm; padding: 0.8mm 2.5mm; margin-bottom: 1.5mm; }
+  .block .row { font-size: 8pt; }
+  .block .label { min-width: 15mm; }
+  .block.ecole h3 { background: #2f6fed; }
+  .block.direction h3 { background: #188038; }
+  .block.mairie h3 { background: #e8710a; }
+  .block.horaires h3 { background: #7b1fa2; }
+  .classes-wrap h3 { display: inline-block; background: #1e54c7; color: #fff;
+    font-size: 8.5pt; text-transform: uppercase; letter-spacing: .03em;
+    border-radius: 1.5mm; padding: 0.8mm 2.5mm; margin-bottom: 1.5mm; }
+  table.classes { font-size: 8pt; }
+  table.classes th { background: #1e54c7; padding: 0.8mm 2mm; }
+  table.classes td { padding: 0.7mm 2mm; }
+</style></head><body><div class='fiche'><div class='header'><h1>Challex - Ecole Simone Veil</h1><div class='pills'><span class='pill'>RNE <b>010123456</b></span><span class='pill'>Tel <b>04 50 40 12 34</b></span><span class='pill'>Classes <b>20</b></span><span class='pill'>Mis a jour le <b>20/12/2025</b></span></div></div><div class='blocks'><div class='block ecole'><h3>Ecole</h3><div class="row"><span class="label">RNE</span><span class="value">010123456</span></div><div class="row"><span class="label">Tel</span><span class="value">04 50 40 12 34</span></div><div class="row"><span class="label">Adresse</span><span class="value">12 rue des Ecoles, 01630 Challex</span></div><div class="row"><span class="label">Classes</span><span class="value">20</span></div><div class="row"><span class="label">College</span><span class="value">College Jacques Prevert, Ferney-Voltaire</span></div><div class="row"><span class="label">Site/ENT</span><span class="value">ENT : ent.challex.fr</span></div></div><div class='block direction'><h3>Direction</h3><div class="row"><span class="label">Nom</span><span class="value">Mme Claire Dubois</span></div><div class="row"><span class="label">Tel</span><span class="value">06 12 34 56 78</span></div><div class="row"><span class="label">Decharge</span><span class="value">Oui</span></div><div class="row"><span class="label">Jours</span><span class="value">L, M, J</span></div><div class="row"><span class="label">Adjointe</span><span class="value">Mme Sophie Martin</span></div><div class="row"><span class="label">Ref EAC</span><span class="value">M. Julien Robert</span></div><div class="row"><span class="label">Ref num.</span><span class="value">M. Karim Benali</span></div></div><div class='block mairie'><h3>Mairie</h3><div class="row"><span class="label">Maire</span><span class="value">M. Pierre Lambert</span></div><div class="row"><span class="label">Tel</span><span class="value">04 50 40 56 78</span></div><div class="row"><span class="label">Mail</span><span class="value">mairie@challex.fr</span></div><div class="row"><span class="label">ATSEM</span><span class="value">2 ATSEM</span></div><div class="row"><span class="label">Resp. scol.</span><span class="value">Mme Anna Petit</span></div></div><div class='block horaires'><h3>Horaires</h3><div class="row"><span class="label">Matin</span><span class="value">8h30 - 11h30</span></div><div class="row"><span class="label">Apres-midi</span><span class="value">13h30 - 16h30</span></div><div class="row"><span class="label">Recreations</span><span class="value">10h15-10h30 / 15h15-15h30</span></div></div></div><div class='classes-wrap'><h3>Enseignants titulaires d'une classe</h3><table class="classes"><thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Complements</th><th>Infos</th></tr></thead><tbody><tr><td>PS</td><td>22</td><td>Camille Dubois</td><td>M. Bernard</td><td>DEM</td></tr><tr><td>MS</td><td>22</td><td>Louis Martin</td><td></td><td></td></tr><tr><td>MS</td><td>22</td><td>Emma Bernard</td><td></td><td></td></tr><tr><td>GS</td><td>22</td><td>Hugo Thomas</td><td></td><td></td></tr><tr><td>GS</td><td>22</td><td>Lea Robert</td><td>M. Bernard</td><td></td></tr><tr><td>CP</td><td>22</td><td>Jules Richard</td><td></td><td>DEM</td></tr><tr><td>CP</td><td>22</td><td>Chloe Petit</td><td></td><td></td></tr><tr><td>CP</td><td>22</td><td>Gabriel Durand</td><td></td><td></td></tr><tr><td>CE1</td><td>22</td><td>Manon Leroy</td><td>M. Bernard</td><td></td></tr><tr><td>CE1</td><td>22</td><td>Raphael Moreau</td><td></td><td></td></tr><tr><td>CE1</td><td>22</td><td>Jade Simon</td><td></td><td>DEM</td></tr><tr><td>CE2</td><td>22</td><td>Arthur Laurent</td><td></td><td></td></tr><tr><td>CE2</td><td>22</td><td>Louise Lefebvre</td><td>M. Bernard</td><td></td></tr><tr><td>CE2</td><td>22</td><td>Paul Michel</td><td></td><td></td></tr><tr><td>CM1</td><td>22</td><td>Alice Garcia</td><td></td><td></td></tr><tr><td>CM1</td><td>22</td><td>Thomas David</td><td></td><td>DEM</td></tr><tr><td>CM1</td><td>22</td><td>Sarah Bertrand</td><td>M. Bernard</td><td></td></tr><tr><td>CM2</td><td>22</td><td>Antoine Roux</td><td></td><td></td></tr><tr><td>CM2</td><td>22</td><td>Julie Vincent</td><td></td><td></td></tr><tr><td>CM2</td><td>22</td><td>Nicolas Fournier</td><td></td><td></td></tr></tbody></table></div></div></body></html>
