@@ -348,22 +348,42 @@ h2 {
   print-color-adjust: exact;
 }
 
-.fiche-header {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
-  border-radius: 3mm;
-  padding: 3mm 4mm;
+.fiche-a4 header {
+  display : flex;
+  align-items: center;
+  gap: 2mm;
   margin-bottom: 4mm;
 }
+.fiche-date {
+  font-size: 8pt;
+  font-style: italic;
+}
+.fiche-header {
+  background: linear-gradient(135deg, #787878, #404040);
+  color: #ffd865;
+  border-radius: 3mm;
+  padding: 1.5mm 4mm;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
 .fiche-header h1 {
-  font-size: 15pt;
-  margin-bottom: 2mm;
+  font-size: 16pt;
+  font-weight: bold;
+  flex: 1;
 }
 
 .pills {
   display: flex;
   gap: 2mm;
   flex-wrap: wrap;
+  align-items: center;
+}
+.pills div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1mm;
 }
 .pill {
   background: rgba(255, 255, 255, 0.95);
@@ -385,7 +405,14 @@ h2 {
   color: inherit;
   text-decoration: none;
 }
-
+.pill-tel {
+  display: flex;
+  gap: 1mm;
+}
+.pill-tel b {
+  display: flex;
+  flex-direction: column;
+}
 .fiche-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -476,11 +503,26 @@ h2 {
 .fiche-a4 .fiche-classes-table th,
 .fiche-a4 .fiche-classes-table td {
   font-size: 8.5pt;
+  white-space: nowrap;
+}
+.fiche-a4 .fiche-classes-table td i {
+  font-style: italic;
+  font-size: 8.5pt;
+  color: #1a1a1a;
+  white-space: nowrap;
 }
 .fiche-classes-table th {
-  background: var(--primary);
+  background: #494949;
   color: #fff;
   font-weight: 600;
+  text-align: center;
+}
+.fiche-classes-table th:first-child {
+  border-radius: 2mm 0 0 0;
+}
+.fiche-classes-table th:last-child {
+  border-radius: 0 2mm 0 0;
+  width: 99%;
 }
 .fiche-classes-table tbody tr:nth-child(even) {
   background: #f4f8ff;

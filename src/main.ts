@@ -182,11 +182,17 @@ function format_tel(value: string | null): string {
   if (typeof value === 'undefined' || value === null || value === "" || value === "?") return "";
   let tt = text(value).split("<br>").join(",").split(",");
   let rep = "";
-  tt.forEach((val) => {
+  tt.forEach((val, index) => {
     let v = val.replaceAll(" ", ".");
-    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";
+    //if (index > 0) rep += "<br>";
+    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";    
   });
   return rep;
+}
+function format_mail(value: string | null): string {
+  if (typeof value === 'undefined' || value === null || value === "" || value === "?") return "";
+  let v = text(value).toLowerCase();
+  return "<a href=\"mailto:" + v + "\">" + v + "</a>";
 }
 
 function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void {
@@ -310,20 +316,23 @@ function detailSection(title: string, rows: string, cardClass = ""): string {
 }
 
 function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
-  const nom = ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`;
+  const nom = (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
   const today = new Date().toLocaleDateString("fr-FR");
 
   const pills = [
-    ecole.rne ? `<span class="pill">RNE <b>${text(ecole.rne)}</b></span>` : "",
-    ecole.tel ? `<span class="pill">Tél <b>${format_tel(ecole.tel)}</b></span>` : "",
+    ecole.tel ? `<span class="pill pill-tel"><b>${format_tel(ecole.tel)}</b></span>` : "",
+    "<div>",
+    ecole.rne ? `<span class="pill">RNE <b>${text(ecole.rne)}</b></span>` : "",    
     `<span class="pill">Classes <b>${text(ecole.nb_classes) || classes.length}</b></span>`,
-    `<span class="pill">Mis à jour le <b>${today}</b></span>`,
+    "</div>"
+    //`<span class="pill">Mis à jour le <b>${today}</b></span>`,
   ].filter(Boolean).join("");
 
   const coords = [
+    detailRow("Mail", format_mail("ce." + ecole.rne + "@ac-lyon.fr")),
     detailRow("Adresse", text(ecole.adresse)),
-    detailRow("Collège secteur", text(ecole.college)),
-    detailRow("Site web / ENT", text(ecole.site_web)),
+    detailRow("Collège", text(ecole.college)),
+    detailRow("Site web", text(ecole.site_web)),
   ].join("");
 
   const dirNom = ecole.dir
@@ -335,16 +344,14 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
     detailRow("Nom", dirNom),
     detailRow("Tél", format_tel(ecole.tel_dir)),
     detailRow("Adjoint(e)", text(ecole.adjoint)),
-    detailRow("Référent EAC", text(ecole.ref_peac)),
-    detailRow("Réf. numérique", text(ecole.ref_num)),
+    detailRow("Réf. EAC / Num", text(ecole.ref_peac) + " / " + text(ecole.ref_num)),
   ].join("");
 
   const mairie = [
     detailRow("Maire", text(ecole.maire)),
-    detailRow("Tél mairie", format_tel(ecole.tel_mairie)),
-    detailRow("Mail mairie", text(ecole.mail_mairie)),
-    detailRow("ATSEM", text(ecole.atsem)),
     detailRow("Resp. scolaire", text(ecole.resp_scolaire)),
+    detailRow("Tél / mail", format_tel(ecole.tel_mairie) + " / " + format_mail(ecole.mail_mairie)),
+    detailRow("ATSEM", text(ecole.atsem)),
   ].join("");
 
   const horaires = [
@@ -358,33 +365,35 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
     const eff = text(classe.effectif);
     const effParNiv = text(classe.effectif_par_niveau);
     const effectif = effParNiv ? `${eff} (${effParNiv})` : eff;
+    let pe = text(classe.titulaire) + (classe.complements ? "<br><i>" + text(classe.complements) + "</i>" : "");
     classesRows += `<tr>
       <td>${text(classe.niveau)}</td>
       <td>${effectif}</td>
-      <td>${text(classe.titulaire)}</td>
-      <td>${text(classe.complements)}</td>
+      <td>${pe}</td>
       <td>${text(classe.infos)}</td>
     </tr>`;
   });
 
   const classesTable = classes.length > 0 ? `
     <div class="detail-section fiche-classes">
-      <h3>Enseignants titulaires d'une classe</h3>
       <table class="fiche-classes-table">
-        <thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Compléments</th><th>Infos</th></tr></thead>
+        <thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Infos</th></tr></thead>
         <tbody>${classesRows}</tbody>
       </table>
     </div>` : "";
 
   ecoleDetailContent.innerHTML = `
     <div class="fiche-a4">
-      <header class="fiche-header">
-        <h1>${text(nom)}</h1>
-        <div class="pills">${pills}</div>
+      <header>
+        <div class="fiche-header">
+          <h1>${text(nom)}</h1>
+          <div class="pills">${pills}</div>
+        </div>
+        <div class="fiche-date">Mise à jour<br>${today}</div>
       </header>
       <div class="fiche-columns">
         ${detailSection("École", coords, "card-ecole")}
-        ${detailSection("Horaires / Récréations", horaires, "card-horaires")}
+        ${detailSection("Horaires", horaires, "card-horaires")}
         ${detailSection("Direction", direction, "card-direction")}
         ${detailSection("Mairie", mairie, "card-mairie")}
       </div>
