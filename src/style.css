@@ -339,59 +339,118 @@ h2 {
   background: #fff;
   color: #1a1a1a;
   font-family: Arial, "Segoe UI", system-ui, sans-serif;
-  font-size: 11pt;
+  font-size: 9pt;
   max-width: 210mm;
   margin: 0 auto;
   padding: 1cm;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .fiche-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2pt solid var(--primary);
-  padding-bottom: 2mm;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border-radius: 3mm;
+  padding: 3mm 4mm;
   margin-bottom: 4mm;
 }
 .fiche-header h1 {
-  font-size: 16pt;
+  font-size: 15pt;
+  margin-bottom: 2mm;
+}
+
+.pills {
+  display: flex;
+  gap: 2mm;
+  flex-wrap: wrap;
+}
+.pill {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 5mm;
+  padding: 0.8mm 3mm;
+  font-size: 8pt;
   color: var(--primary-dark);
 }
-.fiche-date {
-  font-size: 9pt;
-  color: #666;
+.fiche-a4 .pill,
+.fiche-a4 .pill b,
+.fiche-a4 .pill a {
+  font-size: 8pt;
+}
+.pill b {
+  color: #1a1a1a;
+  font-weight: 600;
+}
+.pill a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .fiche-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 5mm;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm;
   margin-bottom: 4mm;
 }
 
+.detail-section {
+  border-radius: 2.5mm;
+  padding: 2.5mm 3mm;
+}
 .detail-section h3 {
-  font-size: 10pt;
+  font-size: 9pt;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--primary-dark);
+  letter-spacing: 0.03em;
+  margin-bottom: 1.5mm;
+}
+.detail-section.card-ecole {
   background: #e8f0fe;
-  border-left: 3pt solid var(--primary);
-  padding: 1mm 2mm;
-  margin-bottom: 2mm;
+}
+.detail-section.card-ecole h3 {
+  color: var(--primary-dark);
+}
+.detail-section.card-direction {
+  background: #e6f4ea;
+}
+.detail-section.card-direction h3 {
+  color: #137333;
+}
+.detail-section.card-mairie {
+  background: #fdeeda;
+}
+.detail-section.card-mairie h3 {
+  color: #b06000;
+}
+.detail-section.card-horaires {
+  background: #f3e8fd;
+}
+.detail-section.card-horaires h3 {
+  color: #7b1fa2;
+}
+.detail-section.fiche-classes {
+  background: transparent;
+  padding: 0;
+}
+.detail-section.fiche-classes h3 {
+  color: var(--primary-dark);
 }
 
 .detail-row {
   display: flex;
   gap: 2mm;
-  font-size: 10pt;
-  line-height: 1.4;
-  margin-bottom: 0.8mm;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  margin-bottom: 0.7mm;
 }
 .detail-label {
-  min-width: 24mm;
-  color: #666;
+  min-width: 20mm;
+  color: rgba(0, 0, 0, 0.55);
   flex-shrink: 0;
+}
+.fiche-a4 .detail-label,
+.fiche-a4 .detail-value,
+.fiche-a4 .detail-value a {
+  font-size: 8.5pt;
 }
 .detail-value {
   color: #1a1a1a;
@@ -402,29 +461,21 @@ h2 {
   text-decoration: none;
 }
 
-.fiche-horaires {
-  margin-bottom: 4mm;
-}
-.horaires-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1mm 8mm;
-}
-.horaires-inline .detail-row {
-  margin-bottom: 0;
-}
-
 .fiche-classes-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 9.5pt;
+  font-size: 8.5pt;
 }
 .fiche-classes-table th,
 .fiche-classes-table td {
   text-align: left;
   padding: 1mm 2mm;
-  border-bottom: 0.5pt solid #e5e5e5;
+  border-bottom: 0.4pt solid #e3e3e3;
   vertical-align: top;
+}
+.fiche-a4 .fiche-classes-table th,
+.fiche-a4 .fiche-classes-table td {
+  font-size: 8.5pt;
 }
 .fiche-classes-table th {
   background: var(--primary);
