@@ -338,29 +338,70 @@ h2 {
 .fiche-a4 {
   background: #fff;
   color: #1a1a1a;
-  font-family: Arial, "Segoe UI", system-ui, sans-serif;
-  font-size: 11pt;
+  font-family: "Marianne", Arial, "Segoe UI", system-ui, sans-serif;
+  font-size: 10pt;
   max-width: 210mm;
   margin: 0 auto;
   padding: 1cm;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
-.fiche-header {
+.fiche-a4 header {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2pt solid var(--primary);
-  padding-bottom: 2mm;
-  margin-bottom: 4mm;
+  align-items: center;
+  margin-bottom: 2mm;
+}
+
+.fiche-header {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 2mm;
+  border-radius: 2mm;
+  background-color: #666666;
+  color: yellow;
 }
 .fiche-header h1 {
+  flex: 1;
   font-size: 16pt;
-  color: var(--primary-dark);
+  font-weight: bold;
+  text-align: center;
 }
-.fiche-date {
+.fiche-maj {
+  text-align: center;
+  padding-left: 2mm;
   font-size: 9pt;
   color: #666;
+}
+
+.fiche-bande {
+  border-radius: 2mm;
+  border: 2px solid green;
+  display: flex;
+  align-items: stretch;
+}
+.fiche-bande h2 {
+  padding: 2mm;
+  background-color: green;
+  margin: 0;
+  margin-right: 2mm;
+}
+.fiche-bande h3 {
+  font-weight: bold;
+  padding: 0;
+  margin: 0;
+}
+.fiche-bande>div {
+  flex: 1;
+}
+.fiche-ecole-details {
+  display: flex;
+  flex-direction: column;
+}
+.fiche-ecole-details div {
+  display: flex;
+  align-items: center;
+  column-gap: 2mm;
 }
 
 .fiche-columns {

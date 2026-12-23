@@ -371,10 +371,33 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
 
   ecoleDetailContent.innerHTML = `
     <div class="fiche-a4">
-      <header class="fiche-header">
-        <h1>${text(nom)}</h1>
-        <span class="fiche-date">Mis à jour le ${today}</span>
+      <header>
+      <div class="fiche-header">
+        <div class="fiche-nb-classes">${text(ecole.rne)}</div>
+        <h1>${text(ecole.commune)} ${text(nom)}</h1>
+        <div class="fiche-nb-classes">${text(ecole.nb_classes)} classes</div>
+      </div>
+      <div class="fiche-maj">Mis à jour<br>${today}<div>
       </header>
+      <div class="fiche-bande">
+        <h2>école</h2>
+        <div class="fiche-ecole-details">
+          <div>
+            <div>${text(ecole.tel)}</div>
+            <div>${text(ecole.adresse)}</div>
+          </div>
+          <div>
+            <h3>horaires matin</h3>
+            <div>${text(ecole.horaires_matin)}</div>
+            <h3>horaires a-m</h3>
+            <div>${text(ecole.horaire_am)}</div>
+          </div>
+          <div>
+            <h3>récréations</h3>
+            <div>${text(ecole.recreations)}</div>
+          </div>
+        </div>
+      </div>
       <div class="fiche-columns">
         ${detailSection("École", coords)}
         ${detailSection("Direction", direction)}
