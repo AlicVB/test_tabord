@@ -1,4 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import { openPath } from "@tauri-apps/plugin-opener";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 
 interface Ecole {
   id: number;
@@ -68,10 +71,6 @@ const statusMessage = required<HTMLElement>("status-message");
 const schoolsView = required<HTMLElement>("schools-view");
 const schoolsList = required<HTMLElement>("schools-list");
 const schoolsError = required<HTMLElement>("schools-error");
-const ecoleDetailView = required<HTMLElement>("ecole-detail-view");
-const ecoleDetailContent = required<HTMLElement>("ecole-detail-content");
-const backToListBtn = required<HTMLButtonElement>("back-to-list-btn");
-const printFicheBtn = required<HTMLButtonElement>("print-fiche-btn");
 const title = required<HTMLElement>("title");
 const lastFetch = required<HTMLElement>("last-fetch");
 const homeBtn = required<HTMLButtonElement>("home-btn");
@@ -160,7 +159,7 @@ function hideError(el: HTMLElement): void {
 }
 
 function showOnly(view: HTMLElement | null): void {
-  [setupView, statusView, schoolsView, ecoleDetailView].forEach(hide);
+  [setupView, statusView, schoolsView].forEach(hide);
   if (view) {
     show(view);
   }
@@ -292,11 +291,18 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     const ficheBtn = document.createElement("div");
     ficheBtn.className = "school-cell no-print";
     const ficheBtni = document.createElement("img");
-    ficheBtni.title = "Voir la fiche école";
+    ficheBtni.title = "Télécharger la fiche école en PDF";
     ficheBtni.src = "src/assets/application-pdf.svg";
     ficheBtni.addEventListener("click", (event) => {
       event.stopPropagation();
-      showEcoleDetail(ecole, classes);
+      ficheBtni.style.opacity = "0.4";
+      void generateFichePdf(ecole, classes)
+        .catch((error) => {
+          showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
+        })
+        .finally(() => {
+          ficheBtni.style.opacity = "";
+        });
     });
     ficheBtn.append(ficheBtni);
 
@@ -315,7 +321,7 @@ function detailSection(title: string, rows: string, cardClass = ""): string {
   return `<div class="detail-section ${cardClass}"><h3>${title}</h3>${rows}</div>`;
 }
 
-function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
+function buildFicheHtml(ecole: Ecole, classes: Classe[]): string {
   const nom = (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
   const today = new Date().toLocaleDateString("fr-FR");
 
@@ -382,7 +388,7 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
       </table>
     </div>` : "";
 
-  ecoleDetailContent.innerHTML = `
+  return `
     <div class="fiche-a4">
       <header>
         <div class="fiche-header">
@@ -399,9 +405,51 @@ function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
       </div>
       ${classesTable}
     </div>`;
+}
 
-  showOnly(ecoleDetailView);
-  title.textContent = "Fiche école";
+async function generateFichePdf(ecole: Ecole, classes: Classe[]): Promise<void> {
+  hideError(schoolsError);
+  const container = document.createElement("div");
+  container.style.position = "absolute";
+  container.style.left = "-10000px";
+  container.style.top = "0";
+  container.innerHTML = buildFicheHtml(ecole, classes);
+  document.body.appendChild(container);
+  try {
+    const ficheEl = container.querySelector<HTMLElement>(".fiche-a4");
+    if (!ficheEl) {
+      throw new Error("Fiche introuvable dans le document");
+    }
+    const canvas = await html2canvas(ficheEl, { scale: 3, backgroundColor: "#ffffff" });
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const imgWidth = pageWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+    let heightLeft = imgHeight;
+    let position = 0;
+    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+    }
+    const bytes = new Uint8Array(pdf.output("arraybuffer"));
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const path = await invoke<string>("write_temp_pdf", {
+      fileName: `fiche-ecole-${ecole.id}.pdf`,
+      dataBase64: btoa(binary),
+    });
+    await openPath(path);
+  } finally {
+    container.remove();
+  }
 }
 
 function groupByEcole(classes: Classe[]): Map<number, Classe[]> {
@@ -542,15 +590,6 @@ settingsBtn.addEventListener("click", () => {
   hideError(setupError);
   showOnly(setupView);
   apiKeyInput.focus();
-});
-
-backToListBtn.addEventListener("click", () => {
-  showOnly(schoolsView);
-  title.textContent = "Liste des écoles";
-});
-
-printFicheBtn.addEventListener("click", () => {
-  window.print();
 });
 
 void init();

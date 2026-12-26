@@ -79,6 +79,30 @@ async fn get_all_classes(app: AppHandle) -> Result<Vec<grist::Classe>, String> {
     Ok(classes)
 }
 
+#[tauri::command]
+fn write_temp_pdf(file_name: String, data_base64: String) -> Result<String, String> {
+    use base64::Engine;
+    let cleaned: String = file_name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if cleaned.is_empty() || !cleaned.ends_with(".pdf") {
+        return Err("Nom de fichier PDF invalide.".to_string());
+    }
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(data_base64)
+        .map_err(|e| format!("Contenu PDF illisible : {e}"))?;
+    let path = std::env::temp_dir().join(cleaned);
+    std::fs::write(&path, data).map_err(|e| format!("Impossible d'écrire le PDF : {e}"))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -90,7 +114,8 @@ pub fn run() {
             forget_config,
             get_ecoles,
             get_classes,
-            get_all_classes
+            get_all_classes,
+            write_temp_pdf
         ])
         .run(tauri::generate_context!())
         .expect("erreur lors du lancement de l'application");
