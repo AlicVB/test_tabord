@@ -420,6 +420,23 @@ async function generateFichePdf(ecole: Ecole, classes: Classe[]): Promise<void> 
     if (!ficheEl) {
       throw new Error("Fiche introuvable dans le document");
     }
+    const ficheRect = ficheEl.getBoundingClientRect();
+    const links: { x: number; y: number; w: number; h: number; url: string }[] = [];
+    container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((anchor) => {
+      const href = anchor.getAttribute("href");
+      if (!href) {
+        return;
+      }
+      Array.from(anchor.getClientRects()).forEach((r) => {
+        links.push({
+          x: r.left - ficheRect.left,
+          y: r.top - ficheRect.top,
+          w: r.width,
+          h: r.height,
+          url: href,
+        });
+      });
+    });
     const canvas = await html2canvas(ficheEl, { scale: 3, backgroundColor: "#ffffff" });
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const pageWidth = 210;
@@ -437,6 +454,18 @@ async function generateFichePdf(ecole: Ecole, classes: Classe[]): Promise<void> 
       pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
       heightLeft -= pageHeight;
     }
+    const mmPerPx = imgWidth / ficheRect.width;
+    links.forEach((link) => {
+      const x = link.x * mmPerPx;
+      const y = link.y * mmPerPx;
+      const pageIndex = Math.floor(y / pageHeight);
+      if (pageIndex > 0) {
+        pdf.setPage(pageIndex + 1);
+      }
+      pdf.link(x, y - pageIndex * pageHeight, link.w * mmPerPx, link.h * mmPerPx, {
+        url: link.url,
+      });
+    });
     const bytes = new Uint8Array(pdf.output("arraybuffer"));
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000) {
