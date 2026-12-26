@@ -1,47 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-
-interface Ecole {
-  id: number;
-  nom_court: string | null;
-  nom_complet: string | null;
-  ref_: string | null;
-  rne: string | null;
-  tel: string | null;
-  nb_classes: string | null;
-  dir: string | null;
-  tel_dir: string | null;
-  jours_decharge: string | null;
-  infos: string | null;
-  commune: string | null;
-  adresse: string | null;
-  college: string | null;
-  site_web: string | null;
-  decharge: string | null;
-  adjoint: string | null;
-  ref_peac: string | null;
-  ref_num: string | null;
-  mairie: string | null;
-  maire: string | null;
-  resp_scolaire: string | null;
-  tel_mairie: string | null;
-  mail_mairie: string | null;
-  atsem: string | null;
-  horaires_matin: string | null;
-  horaire_am: string | null;
-  recreations: string | null;
-}
-
-interface Classe {
-  id: number;
-  ecole: number | null;
-  effectif: number | null;
-  effectif_par_niveau: string | null;
-  niveau: string | null;
-  titulaire: string | null;
-  complements: string | null;
-  infos: string | null;
-  mails: string | null;
-}
+import { generateFichePdf } from "./fichePdf";
+import type { Classe, Ecole } from "./ficheDoc";
 
 interface GristConfig {
   api_key: string;
@@ -68,10 +27,6 @@ const statusMessage = required<HTMLElement>("status-message");
 const schoolsView = required<HTMLElement>("schools-view");
 const schoolsList = required<HTMLElement>("schools-list");
 const schoolsError = required<HTMLElement>("schools-error");
-const ecoleDetailView = required<HTMLElement>("ecole-detail-view");
-const ecoleDetailContent = required<HTMLElement>("ecole-detail-content");
-const backToListBtn = required<HTMLButtonElement>("back-to-list-btn");
-const printFicheBtn = required<HTMLButtonElement>("print-fiche-btn");
 const title = required<HTMLElement>("title");
 const lastFetch = required<HTMLElement>("last-fetch");
 const homeBtn = required<HTMLButtonElement>("home-btn");
@@ -160,7 +115,7 @@ function hideError(el: HTMLElement): void {
 }
 
 function showOnly(view: HTMLElement | null): void {
-  [setupView, statusView, schoolsView, ecoleDetailView].forEach(hide);
+  [setupView, statusView, schoolsView].forEach(hide);
   if (view) {
     show(view);
   }
@@ -188,12 +143,6 @@ function format_tel(value: string | null): string {
   });
   return rep;
 }
-function format_mail(value: string | null): string {
-  if (typeof value === 'undefined' || value === null || value === "" || value === "?") return "";
-  let v = text(value).toLowerCase();
-  return "<a href=\"mailto:" + v + "\">" + v + "</a>";
-}
-
 function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void {
   button.disabled = busy;
   if (label) {
@@ -292,116 +241,24 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     const ficheBtn = document.createElement("div");
     ficheBtn.className = "school-cell no-print";
     const ficheBtni = document.createElement("img");
-    ficheBtni.title = "Voir la fiche école";
+    ficheBtni.title = "Télécharger la fiche école en PDF";
     ficheBtni.src = "src/assets/application-pdf.svg";
     ficheBtni.addEventListener("click", (event) => {
       event.stopPropagation();
-      showEcoleDetail(ecole, classes);
+      ficheBtni.style.opacity = "0.4";
+      void generateFichePdf(ecole, classes)
+        .catch((error) => {
+          showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
+        })
+        .finally(() => {
+          ficheBtni.style.opacity = "";
+        });
     });
     ficheBtn.append(ficheBtni);
 
     section.append(...cells, ficheBtn, panel);
     schoolsList.appendChild(section);
   });
-}
-
-function detailRow(label: string, value: string): string {
-  if (!value) return "";
-  return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${value}</span></div>`;
-}
-
-function detailSection(title: string, rows: string, cardClass = ""): string {
-  if (!rows) return "";
-  return `<div class="detail-section ${cardClass}"><h3>${title}</h3>${rows}</div>`;
-}
-
-function showEcoleDetail(ecole: Ecole, classes: Classe[]): void {
-  const nom = (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
-  const today = new Date().toLocaleDateString("fr-FR");
-
-  const pills = [
-    ecole.tel ? `<span class="pill pill-tel"><b>${format_tel(ecole.tel)}</b></span>` : "",
-    "<div>",
-    ecole.rne ? `<span class="pill">RNE <b>${text(ecole.rne)}</b></span>` : "",    
-    `<span class="pill">Classes <b>${text(ecole.nb_classes) || classes.length}</b></span>`,
-    "</div>"
-    //`<span class="pill">Mis à jour le <b>${today}</b></span>`,
-  ].filter(Boolean).join("");
-
-  const coords = [
-    detailRow("Mail", format_mail("ce." + ecole.rne + "@ac-lyon.fr")),
-    detailRow("Adresse", text(ecole.adresse)),
-    detailRow("Collège", text(ecole.college)),
-    detailRow("Site web", text(ecole.site_web)),
-  ].join("");
-
-  const dirNom = ecole.dir
-    ? text(ecole.dir) + (ecole.jours_decharge
-        ? ` (${text(ecole.jours_decharge).replace(/,\s*/g, "-")})`
-        : "")
-    : "";
-  const direction = [
-    detailRow("Nom", dirNom),
-    detailRow("Tél", format_tel(ecole.tel_dir)),
-    detailRow("Adjoint(e)", text(ecole.adjoint)),
-    detailRow("Réf. EAC / Num", text(ecole.ref_peac) + " / " + text(ecole.ref_num)),
-  ].join("");
-
-  const mairie = [
-    detailRow("Maire", text(ecole.maire)),
-    detailRow("Resp. scolaire", text(ecole.resp_scolaire)),
-    detailRow("Tél / mail", format_tel(ecole.tel_mairie) + " / " + format_mail(ecole.mail_mairie)),
-    detailRow("ATSEM", text(ecole.atsem)),
-  ].join("");
-
-  const horaires = [
-    detailRow("Matin", text(ecole.horaires_matin)),
-    detailRow("Après-midi", text(ecole.horaire_am)),
-    detailRow("Récréations", text(ecole.recreations)),
-  ].join("");
-
-  let classesRows = "";
-  classes.forEach((classe) => {
-    const eff = text(classe.effectif);
-    const effParNiv = text(classe.effectif_par_niveau);
-    const effectif = effParNiv ? `${eff} (${effParNiv})` : eff;
-    let pe = text(classe.titulaire) + (classe.complements ? "<br><i>" + text(classe.complements) + "</i>" : "");
-    classesRows += `<tr>
-      <td>${text(classe.niveau)}</td>
-      <td>${effectif}</td>
-      <td>${pe}</td>
-      <td>${text(classe.infos)}</td>
-    </tr>`;
-  });
-
-  const classesTable = classes.length > 0 ? `
-    <div class="detail-section fiche-classes">
-      <table class="fiche-classes-table">
-        <thead><tr><th>Niveau</th><th>Effectif</th><th>Titulaire</th><th>Infos</th></tr></thead>
-        <tbody>${classesRows}</tbody>
-      </table>
-    </div>` : "";
-
-  ecoleDetailContent.innerHTML = `
-    <div class="fiche-a4">
-      <header>
-        <div class="fiche-header">
-          <h1>${text(nom)}</h1>
-          <div class="pills">${pills}</div>
-        </div>
-        <div class="fiche-date">Mise à jour<br>${today}</div>
-      </header>
-      <div class="fiche-columns">
-        ${detailSection("École", coords, "card-ecole")}
-        ${detailSection("Horaires", horaires, "card-horaires")}
-        ${detailSection("Direction", direction, "card-direction")}
-        ${detailSection("Mairie", mairie, "card-mairie")}
-      </div>
-      ${classesTable}
-    </div>`;
-
-  showOnly(ecoleDetailView);
-  title.textContent = "Fiche école";
 }
 
 function groupByEcole(classes: Classe[]): Map<number, Classe[]> {
@@ -542,15 +399,6 @@ settingsBtn.addEventListener("click", () => {
   hideError(setupError);
   showOnly(setupView);
   apiKeyInput.focus();
-});
-
-backToListBtn.addEventListener("click", () => {
-  showOnly(schoolsView);
-  title.textContent = "Liste des écoles";
-});
-
-printFicheBtn.addEventListener("click", () => {
-  window.print();
 });
 
 void init();
