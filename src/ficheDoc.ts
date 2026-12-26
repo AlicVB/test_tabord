@@ -1,4 +1,5 @@
 import type {
+  Column,
   Content,
   ContentText,
   CustomTableLayout,
@@ -50,11 +51,12 @@ export interface Classe {
 }
 
 const MM = 72 / 25.4;
+const PAGE_W = 595.28;
+const MARGIN = 10 * MM;
+const CONTENT_W = PAGE_W - 2 * MARGIN;
 
 const COLORS = {
-  headerBg: "#595959",
   headerText: "#ffd865",
-  pillBg: "#ffffff",
   text: "#1a1a1a",
   label: "#737373",
   link: "#2f6fed",
@@ -70,40 +72,46 @@ const CARD_STYLES = {
   horaires: { bg: "#f3e8fd", title: "#7b1fa2" },
 };
 
-const noBorders: CustomTableLayout = {
-  hLineWidth: () => 0,
-  vLineWidth: () => 0,
-  paddingLeft: () => 0,
-  paddingRight: () => 0,
-  paddingTop: () => 0,
-  paddingBottom: () => 0,
-};
+const BODY_FS = 8.5;
+const LINE_H = BODY_FS * 1.35;
 
-const cardLayout: CustomTableLayout = {
-  ...noBorders,
-  paddingLeft: () => 3 * MM,
-  paddingRight: () => 3 * MM,
-  paddingTop: () => 2.5 * MM,
-  paddingBottom: () => 2.5 * MM,
-};
+function estimateLines(text: string, width: number, fontSize: number): number {
+  const textWidth = text.length * fontSize * 0.48;
+  return Math.max(1, Math.ceil(textWidth / width));
+}
 
-const pillLayout: CustomTableLayout = {
-  ...noBorders,
-  paddingLeft: () => 3 * MM,
-  paddingRight: () => 3 * MM,
-  paddingTop: () => 0.8 * MM,
-  paddingBottom: () => 0.8 * MM,
-};
+function roundedRectSvg(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rx: number,
+  fill: string,
+): string {
+  return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(
+    2,
+  )}" rx="${rx}" fill="${fill}"/>`;
+}
 
-const tableLayout: CustomTableLayout = {
-  hLineWidth: () => 0.4,
-  vLineWidth: () => 0,
-  hLineColor: () => COLORS.tableBorder,
-  paddingLeft: () => 2 * MM,
-  paddingRight: () => 2 * MM,
-  paddingTop: () => 1 * MM,
-  paddingBottom: () => 1 * MM,
-};
+function headerSvg(w: number, h: number, pills: { x: number; y: number; w: number; h: number }[]): string {
+  const pillsSvg = pills
+    .map((p) => roundedRectSvg(p.x, p.y, p.w, p.h, p.h / 2, "#ffffff"))
+    .join("");
+  const bands = 60;
+  const bandsSvg = Array.from({ length: bands }, (_, i) => {
+    const t = i / (bands - 1);
+    const v = Math.round(0x78 + (0x40 - 0x78) * t);
+    const x = (i * w) / bands;
+    const bandW = w / bands + 0.5;
+    const color = `rgb(${v},${v},${v})`;
+    return `<rect x="${x.toFixed(2)}" y="0" width="${bandW.toFixed(2)}" height="${h}" fill="${color}"/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><clipPath id="h"><rect width="${w}" height="${h}" rx="${3 * MM}"/></clipPath></defs><g clip-path="url(#h)">${bandsSvg}</g>${pillsSvg}</svg>`;
+}
+
+function cardSvg(w: number, h: number, color: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${roundedRectSvg(0, 0, w, h, 2.5 * MM, color)}</svg>`;
+}
 
 function telSegments(value: string | null, bold = false): ContentText[] {
   if (!value) return [];
@@ -129,93 +137,178 @@ function mailSegment(value: string | null): ContentText | null {
   return { text: value, link: `mailto:${value}`, color: COLORS.link };
 }
 
-function textSegments(value: string | null): ContentText[] {
-  return value ? [{ text: value }] : [];
+interface CardRow {
+  label: string;
+  segments: ContentText[];
+  plainText: string;
 }
 
-function detailRow(label: string, segments: ContentText[]): Content | null {
-  if (segments.length === 0) return null;
-  return {
-    columns: [
-      { text: label, width: 20 * MM, color: COLORS.label },
-      { text: segments, width: "*" },
-    ],
-    columnGap: 2 * MM,
-    margin: [0, 0, 0, 0.7 * MM],
-  };
+interface CardSpec {
+  key: keyof typeof CARD_STYLES;
+  title: string;
+  rows: CardRow[];
 }
 
-function card(
-  title: string,
-  style: { bg: string; title: string },
-  rows: (Content | null)[],
-): Content {
-  const cell: TableCell = {
-    stack: [
-      { text: title.toUpperCase(), fontSize: 9, color: style.title, margin: [0, 0, 0, 1.5 * MM] },
-      ...rows.filter((r): r is Content => r !== null),
-    ],
-    fillColor: style.bg,
-  };
-  return {
-    table: { widths: ["*"], body: [[cell]] },
-    layout: cardLayout,
-  };
+function rowHeight(row: CardRow, valueWidth: number): number {
+  const lines = estimateLines(row.plainText, valueWidth, BODY_FS);
+  return lines * LINE_H + 0.7 * MM;
 }
 
-function pill(segments: ContentText[]): Content {
-  const cell: TableCell = { text: segments, fillColor: COLORS.pillBg };
-  return {
-    table: { widths: ["*"], body: [[cell]] },
-    layout: pillLayout,
-  };
-}
+function buildHeader(ecole: Ecole, classes: Classe[]): {
+  svgs: Column[];
+  texts: Column[];
+  height: number;
+} {
+  const headerX = MARGIN;
+  const headerY = MARGIN;
+  const dateW = 70;
+  const headerW = CONTENT_W - dateW - 8;
+  const headerH = 64;
+  const pad = 12;
+  const pillH = 20;
+  const pillPadX = 8;
 
-export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocumentDefinitions {
   const nom =
     (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
   const today = new Date().toLocaleDateString("fr-FR");
 
-  const pills: Content[] = [];
-  const tel = telSegments(ecole.tel, true);
-  if (tel.length > 0) pills.push(pill(tel));
-  if (ecole.rne) pills.push(pill([{ text: "RNE " }, { text: ecole.rne, bold: true }]));
-  pills.push(
-    pill([{ text: "Classes " }, { text: String(ecole.nb_classes || classes.length), bold: true }]),
+  const telText = (ecole.tel || "").replaceAll(" ", ".");
+  const rneText = `RNE ${ecole.rne || ""}`.trim();
+  const classesText = `Classes ${ecole.nb_classes || classes.length}`;
+  const col3W = Math.max(
+    estimateTextWidthSimple(rneText) + 2 * pillPadX,
+    estimateTextWidthSimple(classesText) + 2 * pillPadX,
   );
+  const telW = telText ? estimateTextWidthSimple(telText) + 2 * pillPadX : 0;
+  const col3X = headerX + headerW - pad - col3W;
+  const telX = telText ? col3X - 8 - telW : 0;
+  const nomX = headerX + pad;
+  const nomW = (telText ? telX : col3X) - 8 - nomX;
 
-  const headerCell: TableCell = {
-    stack: [
-      {
-        text: nom,
-        fontSize: 16,
-        bold: true,
-        color: COLORS.headerText,
-        margin: [0, 0, 0, 2 * MM],
-      },
-      { columns: pills, columnGap: 2 * MM },
-    ],
-    fillColor: COLORS.headerBg,
+  const col3H = 2 * pillH + 4;
+  const col3Y = headerY + (headerH - col3H) / 2;
+  const telY = headerY + (headerH - pillH) / 2;
+
+  const pillBoxes = [
+    ...(telText ? [{ x: telX - headerX, y: telY - headerY, w: telW, h: pillH }] : []),
+    { x: col3X - headerX, y: col3Y - headerY, w: col3W, h: pillH },
+    { x: col3X - headerX, y: col3Y - headerY + pillH + 4, w: col3W, h: pillH },
+  ];
+
+  const svg: Column = {
+    svg: headerSvg(headerW, headerH, pillBoxes),
+    width: headerW,
+    height: headerH,
+    absolutePosition: { x: headerX, y: headerY },
   };
-  const dateCell: TableCell = {
+
+  const texts: Column[] = [];
+  const nomLines = estimateLines(nom, nomW, 16);
+  const nomH = nomLines * 16 * 1.2;
+  texts.push({
+    text: nom,
+    fontSize: 16,
+    bold: true,
+    color: COLORS.headerText,
+    width: nomW,
+    absolutePosition: { x: nomX, y: headerY + (headerH - nomH) / 2 },
+  });
+  if (telText) {
+    texts.push({
+      text: telSegments(ecole.tel, true),
+      fontSize: 8,
+      width: telW - 2 * pillPadX,
+      absolutePosition: { x: telX + pillPadX, y: telY + (pillH - 10) / 2 },
+    });
+  }
+  texts.push({
+    text: [{ text: "RNE " }, { text: ecole.rne || "", bold: true }],
+    fontSize: 8,
+    absolutePosition: { x: col3X + pillPadX, y: col3Y + (pillH - 10) / 2 },
+  });
+  texts.push({
+    text: [{ text: "Classes " }, { text: String(ecole.nb_classes || classes.length), bold: true }],
+    fontSize: 8,
+    absolutePosition: { x: col3X + pillPadX, y: col3Y + pillH + 4 + (pillH - 10) / 2 },
+  });
+  texts.push({
     text: [
       { text: "Mise à jour\n", italics: true, fontSize: 8 },
       { text: today, italics: true, fontSize: 8 },
     ],
-    alignment: "right",
+    width: dateW,
+    absolutePosition: { x: headerX + headerW + 8, y: headerY + (headerH - 22) / 2 },
+  });
+
+  return { svgs: [svg], texts, height: headerH };
+}
+
+function estimateTextWidthSimple(text: string): number {
+  return text.length * 8 * 0.52;
+}
+
+function buildCard(
+  spec: CardSpec,
+  x: number,
+  y: number,
+  w: number,
+): { svg: Column; texts: Column[]; height: number } {
+  const style = CARD_STYLES[spec.key];
+  const padX = 3 * MM;
+  const padY = 2.5 * MM;
+  const labelW = 20 * MM;
+  const gap = 2 * MM;
+  const valueW = w - 2 * padX - labelW - gap;
+  const titleH = 9 * 1.2 + 1.5 * MM;
+
+  const heights = spec.rows.map((r) => rowHeight(r, valueW));
+  const height = padY * 2 + titleH + heights.reduce((a, b) => a + b, 0);
+
+  const svg: Column = {
+    svg: cardSvg(w, height, style.bg),
+    width: w,
+    height,
+    absolutePosition: { x, y },
   };
-  const headerLayout: CustomTableLayout = {
-    ...noBorders,
-    paddingLeft: () => 4 * MM,
-    paddingRight: () => 4 * MM,
-    paddingTop: () => 1.5 * MM,
-    paddingBottom: () => 1.5 * MM,
-  };
-  const header: Content = {
-    table: { widths: ["*", "auto"], body: [[headerCell, dateCell]] },
-    layout: headerLayout,
-    margin: [0, 0, 0, 4 * MM],
-  };
+
+  const texts: Column[] = [
+    {
+      text: spec.title.toUpperCase(),
+      fontSize: 9,
+      color: style.title,
+      absolutePosition: { x: x + padX, y: y + padY },
+    },
+  ];
+  let rowY = y + padY + titleH;
+  spec.rows.forEach((row, i) => {
+    if (row.segments.length === 0) return;
+    texts.push({
+      columns: [
+        { text: row.label, width: labelW, color: COLORS.label, fontSize: BODY_FS },
+        { text: row.segments, width: valueW, fontSize: BODY_FS },
+      ],
+      columnGap: gap,
+      width: w - 2 * padX,
+      absolutePosition: { x: x + padX, y: rowY },
+    });
+    rowY += heights[i];
+  });
+
+  return { svg, texts, height };
+}
+
+const tableLayout: CustomTableLayout = {
+  hLineWidth: () => 0.4,
+  vLineWidth: () => 0,
+  hLineColor: () => COLORS.tableBorder,
+  paddingLeft: () => 2 * MM,
+  paddingRight: () => 2 * MM,
+  paddingTop: () => 1 * MM,
+  paddingBottom: () => 1 * MM,
+};
+
+export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocumentDefinitions {
+  const header = buildHeader(ecole, classes);
 
   const dirNom = ecole.dir
     ? ecole.dir +
@@ -233,51 +326,85 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
     ...(telMairieSegments.length > 0 && mailMairieSegment ? [{ text: " / " }] : []),
     ...(mailMairieSegment ? [mailMairieSegment] : []),
   ];
+  const plain = (segments: ContentText[]): string =>
+    segments.map((s) => ("text" in s ? String(s.text) : "")).join("");
 
-  const cardsLayout: CustomTableLayout = {
-    ...noBorders,
-    paddingLeft: (i) => (i === 0 ? 0 : 1.5 * MM),
-    paddingRight: (i, node) =>
-      i === (node.table.widths?.length ?? 2) - 1 ? 0 : 1.5 * MM,
-    paddingTop: (i) => (i === 0 ? 0 : 1.5 * MM),
-    paddingBottom: () => 0,
-  };
-  const cards: Content = {
-    table: {
-      widths: ["*", "*"],
-      body: [
-        [
-          card("École", CARD_STYLES.ecole, [
-            detailRow("Mail", mailEcole ? [mailEcole] : []),
-            detailRow("Adresse", textSegments(ecole.adresse)),
-            detailRow("Collège", textSegments(ecole.college)),
-            detailRow("Site web", textSegments(ecole.site_web)),
-          ]),
-          card("Horaires", CARD_STYLES.horaires, [
-            detailRow("Matin", textSegments(ecole.horaires_matin)),
-            detailRow("Après-midi", textSegments(ecole.horaire_am)),
-            detailRow("Récréations", textSegments(ecole.recreations)),
-          ]),
-        ],
-        [
-          card("Direction", CARD_STYLES.direction, [
-            detailRow("Nom", textSegments(dirNom)),
-            detailRow("Tél", telSegments(ecole.tel_dir)),
-            detailRow("Adjoint(e)", textSegments(ecole.adjoint)),
-            detailRow("Réf. EAC / Num", textSegments(refCombo)),
-          ]),
-          card("Mairie", CARD_STYLES.mairie, [
-            detailRow("Maire", textSegments(ecole.maire)),
-            detailRow("Resp. scolaire", textSegments(ecole.resp_scolaire)),
-            detailRow("Tél / mail", telMailMairie),
-            detailRow("ATSEM", textSegments(ecole.atsem)),
-          ]),
-        ],
+  const specs: CardSpec[] = [
+    {
+      key: "ecole",
+      title: "École",
+      rows: [
+        { label: "Mail", segments: mailEcole ? [mailEcole] : [], plainText: mailEcole ? String(mailEcole.text) : "" },
+        { label: "Adresse", segments: ecole.adresse ? [{ text: ecole.adresse }] : [], plainText: ecole.adresse || "" },
+        { label: "Collège", segments: ecole.college ? [{ text: ecole.college }] : [], plainText: ecole.college || "" },
+        { label: "Site web", segments: ecole.site_web ? [{ text: ecole.site_web }] : [], plainText: ecole.site_web || "" },
       ],
     },
-    layout: cardsLayout,
-    margin: [0, 0, 0, 4 * MM],
-  };
+    {
+      key: "horaires",
+      title: "Horaires",
+      rows: [
+        { label: "Matin", segments: ecole.horaires_matin ? [{ text: ecole.horaires_matin }] : [], plainText: ecole.horaires_matin || "" },
+        { label: "Après-midi", segments: ecole.horaire_am ? [{ text: ecole.horaire_am }] : [], plainText: ecole.horaire_am || "" },
+        { label: "Récréations", segments: ecole.recreations ? [{ text: ecole.recreations }] : [], plainText: ecole.recreations || "" },
+      ],
+    },
+    {
+      key: "direction",
+      title: "Direction",
+      rows: [
+        { label: "Nom", segments: dirNom ? [{ text: dirNom }] : [], plainText: dirNom || "" },
+        { label: "Tél", segments: telSegments(ecole.tel_dir), plainText: plain(telSegments(ecole.tel_dir)) },
+        { label: "Adjoint(e)", segments: ecole.adjoint ? [{ text: ecole.adjoint }] : [], plainText: ecole.adjoint || "" },
+        { label: "Réf. EAC / Num", segments: refCombo ? [{ text: refCombo }] : [], plainText: refCombo || "" },
+      ],
+    },
+    {
+      key: "mairie",
+      title: "Mairie",
+      rows: [
+        { label: "Maire", segments: ecole.maire ? [{ text: ecole.maire }] : [], plainText: ecole.maire || "" },
+        { label: "Resp. scolaire", segments: ecole.resp_scolaire ? [{ text: ecole.resp_scolaire }] : [], plainText: ecole.resp_scolaire || "" },
+        { label: "Tél / mail", segments: telMailMairie, plainText: plain(telMailMairie) },
+        { label: "ATSEM", segments: ecole.atsem ? [{ text: ecole.atsem }] : [], plainText: ecole.atsem || "" },
+      ],
+    },
+  ];
+
+  const cardW = (CONTENT_W - 3 * MM) / 2;
+  const cardsY0 = MARGIN + header.height + 4 * MM;
+  const padX = 3 * MM;
+  const labelW = 20 * MM;
+  const valueW = cardW - 2 * padX - labelW - 2 * MM;
+  const titleH = 9 * 1.2 + 1.5 * MM;
+  const cardHeight = (spec: CardSpec): number =>
+    2 * (2.5 * MM) +
+    titleH +
+    spec.rows.reduce((acc, r) => acc + rowHeight(r, valueW), 0);
+
+  const hEcole = cardHeight(specs[0]);
+  const hHoraires = cardHeight(specs[1]);
+  const hDirection = cardHeight(specs[2]);
+  const hMairie = cardHeight(specs[3]);
+  const row1H = Math.max(hEcole, hHoraires);
+  const row2H = Math.max(hDirection, hMairie);
+
+  const positions = [
+    { spec: specs[0], x: MARGIN, y: cardsY0, h: row1H },
+    { spec: specs[1], x: MARGIN + cardW + 3 * MM, y: cardsY0, h: row1H },
+    { spec: specs[2], x: MARGIN, y: cardsY0 + row1H + 3 * MM, h: row2H },
+    { spec: specs[3], x: MARGIN + cardW + 3 * MM, y: cardsY0 + row1H + 3 * MM, h: row2H },
+  ];
+
+  const svgs: Column[] = [...header.svgs];
+  const texts: Column[] = [...header.texts];
+  positions.forEach((pos) => {
+    const built = buildCard(pos.spec, pos.x, pos.y, cardW);
+    svgs.push(built.svg);
+    texts.push(...built.texts);
+  });
+
+  const cardsBottom = cardsY0 + row1H + 3 * MM + row2H;
 
   const headCell = (label: string): TableCell => ({
     text: label,
@@ -322,14 +449,21 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
             ],
           },
           layout: tableLayout,
+          margin: [0, cardsBottom + 4 * MM - MARGIN, 0, 0],
         }
       : { text: "" };
 
   return {
     pageSize: "A4",
-    pageMargins: [10 * MM, 10 * MM, 10 * MM, 10 * MM],
-    info: { title: nom },
+    pageMargins: [MARGIN, MARGIN, MARGIN, MARGIN],
+    info: {
+      title:
+        (ecole.commune || "") +
+        " - " +
+        (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`),
+    },
     defaultStyle: { font: "Roboto", fontSize: 9, color: COLORS.text },
-    content: [header, cards, classesTable],
+    background: (currentPage) => (currentPage === 1 ? svgs : null),
+    content: [...texts, classesTable],
   };
 }
