@@ -182,9 +182,8 @@ function format_tel(value: string | null): string {
   if (typeof value === 'undefined' || value === null || value === "" || value === "?") return "";
   let tt = text(value).split("<br>").join(",").split(",");
   let rep = "";
-  tt.forEach((val, index) => {
+  tt.forEach((val) => {
     let v = val.replaceAll(" ", ".");
-    //if (index > 0) rep += "<br>";
     rep += "<a href=\"tel:" + v + "\">" + v + "</a>";    
   });
   return rep;
