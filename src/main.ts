@@ -290,15 +290,16 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       }
     });
 
-    const ficheBtn = document.createElement("button");
-    ficheBtn.className = "fiche-btn no-print";
-    ficheBtn.type = "button";
-    ficheBtn.title = "Voir la fiche école";
-    ficheBtn.textContent = "📄";
-    ficheBtn.addEventListener("click", (event) => {
+    const ficheBtn = document.createElement("div");
+    ficheBtn.className = "school-cell no-print";
+    const ficheBtni = document.createElement("img");
+    ficheBtni.title = "Voir la fiche école";
+    ficheBtni.src = "src/assets/application-pdf.svg";
+    ficheBtni.addEventListener("click", (event) => {
       event.stopPropagation();
       showEcoleDetail(ecole, classes);
     });
+    ficheBtn.append(ficheBtni);
 
     section.append(...cells, ficheBtn, panel);
     schoolsList.appendChild(section);

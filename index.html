@@ -17,6 +17,7 @@
       <span id="last-fetch" class="last-fetch hidden"></span>
       <img id="reload-btn" title="Recharger les données" src="src/assets/view-refresh.svg" />
       <img id="settings-btn" title="Accéder aux paramètres" src="src/assets/system-run.svg"/>
+      <img class="hidden" src="src/assets/application-pdf.svg"/>
     </div>
   </header>
 
@@ -46,11 +47,12 @@
     </section>
 
     <section id="ecole-detail-view" class="hidden">
-      <div class="detail-toolbar no-print">
-        <button id="back-to-list-btn" type="button">← Retour à la liste</button>
-        <button id="print-fiche-btn" type="button">🖨 Imprimer</button>
-      </div>
       <div id="ecole-detail-content"></div>
+      <div class="detail-btn no-print">
+        <img id="back-to-list-btn" src="src/assets/go-previous.svg" title="Retour à la liste" />
+        <img id="print-fiche-btn" src="src/assets/printer.svg" title="Imprimer" /> 
+      </div>
+      
     </section>
   </main>
 </body>
