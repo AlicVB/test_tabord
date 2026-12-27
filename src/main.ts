@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { generateFichePdf } from "./fichePdf";
+import { generateAllFichesPdf, generateFichePdf } from "./fichePdf";
 import type { Classe, Ecole } from "./ficheDoc";
 
 interface GristConfig {
@@ -32,6 +32,10 @@ const lastFetch = required<HTMLElement>("last-fetch");
 const homeBtn = required<HTMLButtonElement>("home-btn");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
+const pdfAllBtn = required<HTMLImageElement>("pdf-all-btn");
+
+let currentEcoles: Ecole[] = [];
+let currentClassesByEcole = new Map<number, Classe[]>();
 
 const CACHE_KEY = "tabord.data-cache.v1";
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
@@ -151,6 +155,8 @@ function setBusy(button: HTMLButtonElement, busy: boolean, label?: string): void
 }
 
 function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): void {
+  currentEcoles = ecoles;
+  currentClassesByEcole = classesByEcole;
   schoolsList.innerHTML = "";
   if (ecoles.length === 0) {
     const empty = document.createElement("div");
@@ -399,6 +405,21 @@ settingsBtn.addEventListener("click", () => {
   hideError(setupError);
   showOnly(setupView);
   apiKeyInput.focus();
+});
+
+pdfAllBtn.addEventListener("click", () => {
+  if (currentEcoles.length === 0) {
+    return;
+  }
+  hideError(schoolsError);
+  pdfAllBtn.style.opacity = "0.4";
+  void generateAllFichesPdf(currentEcoles, currentClassesByEcole)
+    .catch((error) => {
+      showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
+    })
+    .finally(() => {
+      pdfAllBtn.style.opacity = "";
+    });
 });
 
 void init();

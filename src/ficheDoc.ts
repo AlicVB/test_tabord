@@ -305,7 +305,13 @@ const tableLayout: CustomTableLayout = {
   paddingBottom: () => 1 * MM,
 };
 
-export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocumentDefinitions {
+export interface FicheParts {
+  svgs: Column[];
+  texts: Column[];
+  table: Content;
+}
+
+export function buildFicheParts(ecole: Ecole, classes: Classe[]): FicheParts {
   const header = buildHeader(ecole, classes);
 
   const dirNom = ecole.dir
@@ -453,17 +459,43 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
         }
       : { text: "" };
 
+  return { svgs, texts, table: classesTable };
+}
+
+const BASE_DOC = {
+  pageSize: "A4" as const,
+  pageMargins: [MARGIN, MARGIN, MARGIN, MARGIN] as [number, number, number, number],
+  defaultStyle: { font: "Roboto", fontSize: 9, color: COLORS.text },
+};
+
+export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocumentDefinitions {
+  const parts = buildFicheParts(ecole, classes);
+  const nom =
+    (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
   return {
-    pageSize: "A4",
-    pageMargins: [MARGIN, MARGIN, MARGIN, MARGIN],
-    info: {
-      title:
-        (ecole.commune || "") +
-        " - " +
-        (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`),
-    },
-    defaultStyle: { font: "Roboto", fontSize: 9, color: COLORS.text },
-    background: (currentPage) => (currentPage === 1 ? svgs : null),
-    content: [...texts, classesTable],
+    ...BASE_DOC,
+    info: { title: nom },
+    background: (currentPage) => (currentPage === 1 ? parts.svgs : null),
+    content: [...parts.texts, parts.table],
+  };
+}
+
+export function buildAllFichesDocDefinition(
+  ecoles: Ecole[],
+  classesByEcole: Map<number, Classe[]>,
+): TDocumentDefinitions {
+  const content: Column[] = [];
+  ecoles.forEach((ecole, index) => {
+    const classes = classesByEcole.get(ecole.id) ?? [];
+    const parts = buildFicheParts(ecole, classes);
+    if (index > 0) {
+      content.push({ text: "", pageBreak: "before" } as Column);
+    }
+    content.push(...parts.svgs, ...parts.texts, parts.table);
+  });
+  return {
+    ...BASE_DOC,
+    info: { title: "Fiches écoles" },
+    content,
   };
 }
