@@ -163,9 +163,9 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   const headerY = MARGIN;
   const dateW = 70;
   const headerW = CONTENT_W - dateW - 8;
-  const headerH = 64;
+  const headerH = 40;
   const pad = 12;
-  const pillH = 20;
+  const pillH = 14;
   const pillPadX = 8;
 
   const nom =
@@ -173,7 +173,7 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   const today = new Date().toLocaleDateString("fr-FR");
 
   const telText = (ecole.tel || "").replaceAll(" ", ".");
-  const rneText = `RNE ${ecole.rne || ""}`.trim();
+  const rneText = `${ecole.rne || ""}`.trim();
   const classesText = `Classes ${ecole.nb_classes || classes.length}`;
   const col3W = Math.max(
     estimateTextWidthSimple(rneText) + 2 * pillPadX,
@@ -187,10 +187,12 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
 
   const col3H = 2 * pillH + 4;
   const col3Y = headerY + (headerH - col3H) / 2;
-  const telY = headerY + (headerH - pillH) / 2;
+  const telH = telText.includes("\n") ? pillH*1.6 : pillH;
+  const telY = headerY + (headerH - telH) / 2;
+  
 
   const pillBoxes = [
-    ...(telText ? [{ x: telX - headerX, y: telY - headerY, w: telW, h: pillH }] : []),
+    ...(telText ? [{ x: telX - headerX, y: telY - headerY, w: telW, h: telH }] : []),
     { x: col3X - headerX, y: col3Y - headerY, w: col3W, h: pillH },
     { x: col3X - headerX, y: col3Y - headerY + pillH + 4, w: col3W, h: pillH },
   ];
@@ -222,7 +224,7 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
     });
   }
   texts.push({
-    text: [{ text: "RNE " }, { text: ecole.rne || "", bold: true }],
+    text: [{ text: ecole.rne || "", bold: true }],
     fontSize: 8,
     absolutePosition: { x: col3X + pillPadX, y: col3Y + (pillH - 10) / 2 },
   });
@@ -244,7 +246,7 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
 }
 
 function estimateTextWidthSimple(text: string): number {
-  return text.length * 8 * 0.52;
+  return text.includes("\n") ? text.indexOf("\n") * 8 * 0.52 : text.length * 8 * 0.52;
 }
 
 function buildCard(

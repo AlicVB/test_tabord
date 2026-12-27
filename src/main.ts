@@ -247,9 +247,9 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       event.stopPropagation();
       ficheBtni.style.opacity = "0.4";
       void generateFichePdf(ecole, classes)
-        .catch((error) => {
+        /*.catch((error) => {
           showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
-        })
+        })*/
         .finally(() => {
           ficheBtni.style.opacity = "";
         });
