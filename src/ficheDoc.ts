@@ -6,6 +6,7 @@ import type {
   TableCell,
   TDocumentDefinitions,
 } from "pdfmake/interfaces";
+import { measureTextHeight, measureTextWidth } from "./textMeasure";
 
 export interface Ecole {
   id: number;
@@ -73,12 +74,6 @@ const CARD_STYLES = {
 };
 
 const BODY_FS = 8.5;
-const LINE_H = BODY_FS * 1.35;
-
-function estimateLines(text: string, width: number, fontSize: number): number {
-  const textWidth = text.length * fontSize * 0.48;
-  return Math.max(1, Math.ceil(textWidth / width));
-}
 
 function roundedRectSvg(
   x: number,
@@ -149,9 +144,10 @@ interface CardSpec {
   rows: CardRow[];
 }
 
-function rowHeight(row: CardRow, valueWidth: number): number {
-  const lines = estimateLines(row.plainText, valueWidth, BODY_FS);
-  return lines * LINE_H + 0.7 * MM;
+function rowHeight(row: CardRow, labelWidth: number, valueWidth: number): number {
+  const labelH = measureTextHeight(row.label, labelWidth, BODY_FS);
+  const valueH = measureTextHeight(row.plainText, valueWidth, BODY_FS);
+  return Math.max(labelH, valueH) + 0.7 * MM;
 }
 
 function buildHeader(ecole: Ecole, classes: Classe[]): {
@@ -176,10 +172,10 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   const rneText = `${ecole.rne || ""}`.trim();
   const classesText = `Classes ${ecole.nb_classes || classes.length}`;
   const col3W = Math.max(
-    estimateTextWidthSimple(rneText) + 2 * pillPadX,
-    estimateTextWidthSimple(classesText) + 2 * pillPadX,
+    measureWidestLine(rneText, 8) + 2 * pillPadX,
+    measureWidestLine(classesText, 8) + 2 * pillPadX,
   );
-  const telW = telText ? estimateTextWidthSimple(telText) + 2 * pillPadX : 0;
+  const telW = telText ? measureWidestLine(telText, 8, true) + 2 * pillPadX : 0;
   const col3X = headerX + headerW - pad - col3W;
   const telX = telText ? col3X - 8 - telW : 0;
   const nomX = headerX + pad;
@@ -205,8 +201,7 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   };
 
   const texts: Column[] = [];
-  const nomLines = estimateLines(nom, nomW, 16);
-  const nomH = nomLines * 16 * 1.2;
+  const nomH = measureTextHeight(nom, nomW, 16, true);
   texts.push({
     text: nom,
     fontSize: 16,
@@ -245,8 +240,8 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   return { svgs: [svg], texts, height: headerH };
 }
 
-function estimateTextWidthSimple(text: string): number {
-  return text.includes("\n") ? text.indexOf("\n") * 8 * 0.52 : text.length * 8 * 0.52;
+function measureWidestLine(text: string, fontSize: number, bold = false): number {
+  return Math.max(...text.split("\n").map((l) => measureTextWidth(l, fontSize, bold)));
 }
 
 function buildCard(
@@ -254,16 +249,16 @@ function buildCard(
   x: number,
   y: number,
   w: number,
+  labelW: number,
 ): { svg: Column; texts: Column[]; height: number } {
   const style = CARD_STYLES[spec.key];
   const padX = 3 * MM;
   const padY = 2.5 * MM;
-  const labelW = 20 * MM;
   const gap = 2 * MM;
   const valueW = w - 2 * padX - labelW - gap;
   const titleH = 9 * 1.2 + 1.5 * MM;
 
-  const heights = spec.rows.map((r) => rowHeight(r, valueW));
+  const heights = spec.rows.map((r) => rowHeight(r, labelW, valueW));
   const height = padY * 2 + titleH + heights.reduce((a, b) => a + b, 0);
 
   const svg: Column = {
@@ -376,13 +371,15 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
   const cardW = (CONTENT_W - 3 * MM) / 2;
   const cardsY0 = MARGIN + header.height + 4 * MM;
   const padX = 3 * MM;
-  const labelW = 20 * MM;
+  const allLabels = specs.flatMap((s) => s.rows.map((r) => r.label));
+  const maxLabelW = Math.max(...allLabels.map((l) => measureTextWidth(l, BODY_FS)));
+  const labelW = Math.min(Math.max(20 * MM, maxLabelW + 2), 32 * MM);
   const valueW = cardW - 2 * padX - labelW - 2 * MM;
   const titleH = 9 * 1.2 + 1.5 * MM;
   const cardHeight = (spec: CardSpec): number =>
     2 * (2.5 * MM) +
     titleH +
-    spec.rows.reduce((acc, r) => acc + rowHeight(r, valueW), 0);
+    spec.rows.reduce((acc, r) => acc + rowHeight(r, labelW, valueW), 0);
 
   const hEcole = cardHeight(specs[0]);
   const hHoraires = cardHeight(specs[1]);
@@ -401,7 +398,7 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
   const svgs: Column[] = [...header.svgs];
   const texts: Column[] = [...header.texts];
   positions.forEach((pos) => {
-    const built = buildCard(pos.spec, pos.x, pos.y, cardW);
+    const built = buildCard(pos.spec, pos.x, pos.y, cardW, labelW);
     svgs.push(built.svg);
     texts.push(...built.texts);
   });
