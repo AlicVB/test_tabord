@@ -157,7 +157,8 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
 } {
   const headerX = MARGIN;
   const headerY = MARGIN;
-  const dateW = 70;
+  const today = new Date().toLocaleDateString("fr-FR");
+  const dateW = measureWidestLine("Mise à jour\n" + today, 8);
   const headerW = CONTENT_W - dateW - 8;
   const headerH = 40;
   const pad = 12;
@@ -166,7 +167,7 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
 
   const nom =
     (ecole.commune || "") + " - " + (ecole.nom_complet || ecole.nom_court || `École ${ecole.id}`);
-  const today = new Date().toLocaleDateString("fr-FR");
+  
 
   const telText = (ecole.tel || "").replaceAll(" ", ".");
   const rneText = `${ecole.rne || ""}`.trim();
@@ -201,10 +202,10 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   };
 
   const texts: Column[] = [];
-  const nomH = measureTextHeight(nom, nomW, 16, true);
+  const nomH = measureTextHeight(nom, nomW, 18, true);
   texts.push({
     text: nom,
-    fontSize: 16,
+    fontSize: 18,
     bold: true,
     color: COLORS.headerText,
     width: nomW,
