@@ -165,6 +165,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     schoolsList.appendChild(empty);
     return;
   }
+  let last_commune = "";
   ecoles.forEach((ecole) => {
     const classes = classesByEcole.get(ecole.id) ?? [];
 
@@ -175,10 +176,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       ecole.nom_court === null || ecole.nom_court === "" ? `École ${ecole.id}` : ecole.nom_court;
     const nb =
       ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
-    const commune =
-      ecole.commune === null ? "--" : ecole.commune.toUpperCase().substring(0,2);
     const values: (string | null)[] = [
-      commune,
       name,
       ecole.ref_,
       ecole.rne,
@@ -229,13 +227,15 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       panel.classList.remove("hidden");
     }
 
+    const cell_cl = (last_commune == text(ecole.commune)) ? "school-cell school-cell-same" : "school-cell";
     const cells = values.map((value) => {
       const cell = document.createElement("div");
-      cell.className = "school-cell";
+      cell.className = cell_cl;
       cell.innerHTML = value === null ? "" : value;
       cell.addEventListener("click", toggle);
       return cell;
     });
+    last_commune = text(ecole.commune);
     cells[0].tabIndex = 0;
     cells[0].addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -245,7 +245,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     });
 
     const ficheBtn = document.createElement("div");
-    ficheBtn.className = "school-cell no-print";
+    ficheBtn.className = cell_cl + " no-print";
     const ficheBtni = document.createElement("img");
     ficheBtni.title = "Télécharger la fiche école en PDF";
     ficheBtni.src = "src/assets/application-pdf.svg";
