@@ -27,7 +27,8 @@ const statusMessage = required<HTMLElement>("status-message");
 const schoolsView = required<HTMLElement>("schools-view");
 const schoolsList = required<HTMLElement>("schools-list");
 const schoolsError = required<HTMLElement>("schools-error");
-const title = required<HTMLElement>("title");
+const title_ecole = required<HTMLElement>("title-ecole");
+const title_pe = required<HTMLElement>("title-pe");
 const lastFetch = required<HTMLElement>("last-fetch");
 const homeBtn = required<HTMLButtonElement>("home-btn");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
@@ -105,7 +106,7 @@ function updateLastFetch(fetchedAt: string | null, state: "ok" | "refreshing" | 
 function show(el: HTMLElement): void {
   el.classList.remove("hidden");
   if (el === schoolsView) {
-    title.textContent = "Liste des écoles";
+
   }
 }
 
