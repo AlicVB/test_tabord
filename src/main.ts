@@ -203,12 +203,15 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     classes.forEach((classe) => {
       t += "<tr><td>" + text(classe.niveau) + "<td>";
       let eff = text(classe.effectif_par_niveau);
+      let pe = text(classe.titulaire);
+      if (text(classe.complements) != "") {
+        pe += "<br><span class=\"pe-complement\">";
+        pe += text(classe.complements) + "</span>";
+      }
       if (eff != "") eff = " (" + eff + ")";
       t += "<td>" + text(classe.effectif) + eff + "<td>";
-      t += "<td>" + text(classe.titulaire) + "<td>";
-      t += "<td>" + text(classe.complements) + "<td>";
-      t += "<td>" + text(classe.infos) + "<td>";
-      t += "<td>" + "mails" + "<td></tr>";
+      t += "<td>" + pe + "<td>";
+      t += "<td class=\"cell-max\">" + text(classe.infos) + "<td>";
     });
     body.innerHTML = t;
 

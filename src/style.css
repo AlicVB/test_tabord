@@ -227,6 +227,13 @@ h2 {
 .school-classes tr:first-child {
   border-top: 1px solid var(--bg);
 }
+.pe-complement {
+  color: #666666;
+  font-style: italic;
+}
+.cell-max {
+  width: 99%;
+}
 .empty-list {
   text-align: center;
   color: var(--muted);
@@ -244,7 +251,8 @@ h2 {
   text-align: left;
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid #eef0f4;
-  vertical-align: top;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .data-table th {
