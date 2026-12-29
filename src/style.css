@@ -406,10 +406,15 @@ h2 {
   display: flex;
   align-items: center;
 }
+.titles {
+  flex: 1;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+}
 .fiche-header h1 {
   font-size: 16pt;
   font-weight: bold;
-  flex: 1;
 }
 
 .pills {

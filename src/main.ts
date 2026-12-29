@@ -32,7 +32,6 @@ const peList = required<HTMLElement>("pe-list");
 const title_ecole = required<HTMLElement>("title-ecole");
 const title_pe = required<HTMLElement>("title-pe");
 const lastFetch = required<HTMLElement>("last-fetch");
-const homeBtn = required<HTMLButtonElement>("home-btn");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
 const pdfAllBtn = required<HTMLImageElement>("pdf-all-btn");
@@ -640,14 +639,6 @@ setupForm.addEventListener("submit", async (event) => {
     setBusy(setupSubmit, false, "Enregistrer et charger");
     showError(setupError, String(error));
   }
-});
-
-homeBtn.addEventListener("click", () => {
-  expandedSchools.clear();
-  schoolsList.querySelectorAll(".school.open").forEach((section) => {
-    section.classList.remove("open");
-    section.querySelector(".school-classes")?.classList.add("hidden");
-  });
 });
 
 reloadBtn.addEventListener("click", () => {
