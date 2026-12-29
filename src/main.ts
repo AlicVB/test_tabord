@@ -83,13 +83,8 @@ function saveCache(docId: string, ecoles: Ecole[], classes: Classe[]): void {
 }
 
 function updateLastFetch(fetchedAt: string | null, state: "ok" | "refreshing" | "error"): void {
-  if (state === "refreshing") {
-    lastFetch.textContent = "Mise à jour…";
-    lastFetch.classList.remove("error");
-  } else if (fetchedAt) {
-    lastFetch.textContent =
-      `Données du ${dateFormat.format(new Date(fetchedAt))}` +
-      (state === "error" ? " (échec de mise à jour)" : "");
+  if (fetchedAt) {
+    lastFetch.textContent = `Données du ${dateFormat.format(new Date(fetchedAt))}`;
     lastFetch.classList.toggle("error", state === "error");
   } else {
     lastFetch.textContent = "";

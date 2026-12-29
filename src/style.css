@@ -68,6 +68,13 @@ body {
 .header-actions img.busy {
   opacity: 0.4;
   pointer-events: none;
+  filter: grayscale(1);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 h2 {
