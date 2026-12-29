@@ -57,8 +57,25 @@ pub struct Classe {
     pub niveau: Option<String>,
     pub titulaire: Option<String>,
     pub complements: Option<String>,
+    pub titulaire_mail: Option<String>,
+    pub complement_1_mail: Option<String>,
     pub infos: Option<String>,
     pub mails: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Pe {
+    pub id: i64,
+    pub nom: Option<String>,
+    pub prenom: Option<String>,
+    pub mail: Option<String>,
+    pub statut: Option<String>,
+    pub anciennete: Option<String>,
+    pub jours_travailles: Option<String>,
+    pub infos: Option<String>,
+    pub tuteur: Option<String>,
+    pub postes: Option<String>,
+    pub ecoles: Option<String>,
 }
 
 fn as_string(value: &Value) -> Option<String> {
@@ -207,6 +224,8 @@ fn classe_from_record(record: GristRecord) -> Classe {
         niveau: field_string(&record.fields, "Niveau"),
         titulaire: field_string(&record.fields, "Titulaire"),
         complements: field_string(&record.fields, "Complements"),
+        titulaire_mail: field_string(&record.fields, "Titulaire_Mail"),
+        complement_1_mail: field_string(&record.fields, "Complement_1_Mail"),
         infos: field_string(&record.fields, "Infos"),
         mails: field_string(&record.fields, "Mails"),
     }
@@ -230,6 +249,26 @@ pub async fn fetch_classes(
     let filter = Some(classes_filter(ecole_id));
     let records = fetch_table(client, api_key, doc_id, "T_classes", filter).await?;
     Ok(records.into_iter().map(classe_from_record).collect())
+}
+
+pub async fn fetch_pe(client: &Client, api_key: &str, doc_id: &str) -> Result<Vec<Pe>, String> {
+    let records = fetch_table(client, api_key, doc_id, "T_PE", None).await?;
+    Ok(records
+        .into_iter()
+        .map(|record| Pe {
+            id: record.id,
+            nom: field_string(&record.fields, "Nom"),
+            prenom: field_string(&record.fields, "Prenom"),
+            mail: field_string(&record.fields, "Mail"),
+            statut: field_string(&record.fields, "Statut"),
+            anciennete: field_string(&record.fields, "Anciennete"),
+            jours_travailles: field_string(&record.fields, "Jours_travailles"),
+            infos: field_string(&record.fields, "Infos"),
+            tuteur: field_string(&record.fields, "Tuteur"),
+            postes: field_string(&record.fields, "Postes"),
+            ecoles: field_string(&record.fields, "Ecoles"),
+        })
+        .collect())
 }
 
 #[cfg(test)]

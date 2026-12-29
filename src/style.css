@@ -582,3 +582,67 @@ h2 {
     margin: 1cm;
   }
 }
+
+/* Liens vers les fiches enseignants (table T_PE) */
+a.pe-link {
+  color: var(--primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+a.pe-link:hover {
+  text-decoration: underline;
+}
+.pe-complement a.pe-link {
+  color: var(--muted);
+}
+
+/* Surimpression fiche enseignant */
+.pe-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.pe-modal {
+  background: #ffffff;
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  max-width: 32rem;
+  width: calc(100% - 2rem);
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.pe-modal-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.75rem;
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+.pe-modal-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.pe-modal-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+.pe-modal-fields dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+.pe-modal-fields dd {
+  margin: 0;
+  color: var(--text);
+}

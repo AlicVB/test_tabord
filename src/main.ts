@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { generateAllFichesPdf, generateFichePdf } from "./fichePdf";
-import type { Classe, Ecole } from "./ficheDoc";
+import type { Classe, Ecole, Pe } from "./ficheDoc";
 
 interface GristConfig {
   api_key: string;
@@ -36,6 +36,9 @@ const pdfAllBtn = required<HTMLImageElement>("pdf-all-btn");
 
 let currentEcoles: Ecole[] = [];
 let currentClassesByEcole = new Map<number, Classe[]>();
+let peById = new Map<number, Pe>();
+let peByMail = new Map<string, Pe>();
+let peByName = new Map<string, Pe>();
 
 const CACHE_KEY = "tabord.data-cache.v1";
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
@@ -45,6 +48,7 @@ interface DataCache {
   fetched_at: string;
   ecoles: Ecole[];
   classes: Classe[];
+  pe: Pe[];
 }
 
 const expandedSchools = new Set<number>();
@@ -59,7 +63,12 @@ function loadCache(docId: string): DataCache | null {
       return null;
     }
     const parsed = JSON.parse(raw) as DataCache;
-    if (parsed.doc_id !== docId || !Array.isArray(parsed.ecoles) || !Array.isArray(parsed.classes)) {
+    if (
+      parsed.doc_id !== docId ||
+      !Array.isArray(parsed.ecoles) ||
+      !Array.isArray(parsed.classes) ||
+      !Array.isArray(parsed.pe)
+    ) {
       return null;
     }
     return parsed;
@@ -68,13 +77,14 @@ function loadCache(docId: string): DataCache | null {
   }
 }
 
-function saveCache(docId: string, ecoles: Ecole[], classes: Classe[]): void {
+function saveCache(docId: string, ecoles: Ecole[], classes: Classe[], pe: Pe[]): void {
   try {
     const cache: DataCache = {
       doc_id: docId,
       fetched_at: new Date().toISOString(),
       ecoles,
       classes,
+      pe,
     };
     localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
   } catch {
@@ -171,13 +181,15 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       ecole.nom_court === null || ecole.nom_court === "" ? `École ${ecole.id}` : ecole.nom_court;
     const nb =
       ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
+    const dirPe = findPeByDir(ecole.dir);
+    const dirHtml = dirPe ? peLink(dirPe, ecole.dir ?? "") : text(ecole.dir);
     const values: (string | null)[] = [
       name,
       ecole.ref_,
       ecole.rne,
       format_tel(ecole.tel),
       nb,
-      ecole.dir,
+      dirHtml,
       ecole.jours_decharge,
       format_tel(ecole.tel_dir),
       ecole.infos,
@@ -198,10 +210,19 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     classes.forEach((classe) => {
       t += "<tr><td>" + text(classe.niveau) + "<td>";
       let eff = text(classe.effectif_par_niveau);
-      let pe = text(classe.titulaire);
+      const titulairePe = classe.titulaire_mail
+        ? peByMail.get(normalizeMail(classe.titulaire_mail))
+        : undefined;
+      let pe = titulairePe ? peLink(titulairePe, classe.titulaire ?? "") : text(classe.titulaire);
       if (text(classe.complements) != "") {
+        const complementPe = classe.complement_1_mail
+          ? peByMail.get(normalizeMail(classe.complement_1_mail))
+          : undefined;
         pe += "<br><span class=\"pe-complement\">";
-        pe += text(classe.complements) + "</span>";
+        pe += complementPe
+          ? peLink(complementPe, classe.complements ?? "")
+          : text(classe.complements);
+        pe += "</span>";
       }
       if (eff != "") eff = " (" + eff + ")";
       t += "<td>" + text(classe.effectif) + eff + "<td>";
@@ -265,8 +286,118 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
   });
 }
 
-function groupByEcole(classes: Classe[]): Map<number, Classe[]> {
-  const classesByEcole = new Map<number, Classe[]>();
+function hidePeModal(): void {
+  document.getElementById("pe-modal-overlay")?.remove();
+}
+
+function showPeModal(pe: Pe): void {
+  hidePeModal();
+  const fullName = [pe.prenom, pe.nom].filter(Boolean).join(" ") || "Enseignant";
+  const fields: [string, string | null][] = [
+    ["Statut", pe.statut],
+    ["Ancienneté", pe.anciennete],
+    ["Jours travaillés", pe.jours_travailles],
+    ["Tuteur", pe.tuteur],
+    ["Postes", pe.postes],
+    ["Écoles", pe.ecoles],
+    ["Infos", pe.infos],
+  ];
+  let fieldsHtml = "";
+  if (pe.mail) {
+    fieldsHtml += `<dt>Mail</dt><dd><a href="mailto:${text(pe.mail)}">${text(pe.mail)}</a></dd>`;
+  }
+  fields.forEach(([label, value]) => {
+    if (value) {
+      fieldsHtml += `<dt>${label}</dt><dd>${text(value)}</dd>`;
+    }
+  });
+  const overlay = document.createElement("div");
+  overlay.className = "pe-modal-overlay";
+  overlay.id = "pe-modal-overlay";
+  overlay.innerHTML = `
+    <div class="pe-modal" role="dialog" aria-label="Fiche enseignant">
+      <button class="pe-modal-close" title="Fermer">&times;</button>
+      <h2 class="pe-modal-title">${text(fullName)}</h2>
+      <dl class="pe-modal-fields">${fieldsHtml}</dl>
+    </div>`;
+  overlay.addEventListener("click", (event) => {
+    if (
+      event.target === overlay ||
+      (event.target as HTMLElement).closest(".pe-modal-close")
+    ) {
+      hidePeModal();
+    }
+  });
+  document.body.appendChild(overlay);
+}
+
+schoolsList.addEventListener(
+  "click",
+  (event) => {
+    const link = (event.target as HTMLElement).closest("a.pe-link");
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const pe = peById.get(Number(link.getAttribute("data-pe-id")));
+    if (pe) {
+      showPeModal(pe);
+    }
+  },
+  true,
+);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    hidePeModal();
+  }
+});
+
+function normalizeMail(mail: string): string {
+  return mail.trim().toLowerCase();
+}
+
+function normalizeName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b(m|mme|mlle|mr|dr)\.?\b/g, " ")
+    .replace(/[^a-zàâäéèêëîïôöùûüç]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function indexPe(pe: Pe[]): void {
+  peById = new Map();
+  peByMail = new Map();
+  peByName = new Map();
+  pe.forEach((p) => {
+    peById.set(p.id, p);
+    if (p.mail) {
+      peByMail.set(normalizeMail(p.mail), p);
+    }
+    const prenom = normalizeName(p.prenom ?? "");
+    const nom = normalizeName(p.nom ?? "");
+    if (prenom && nom) {
+      peByName.set(`${prenom} ${nom}`, p);
+      peByName.set(`${nom} ${prenom}`, p);
+    }
+  });
+}
+
+function findPeByDir(dir: string | null): Pe | null {
+  if (!dir) {
+    return null;
+  }
+  return peByName.get(normalizeName(dir)) ?? null;
+}
+
+function peLink(pe: Pe, label: string, className = ""): string {
+  const cls = className ? `pe-link ${className}` : "pe-link";
+  return `<a href="#" class="${cls}" data-pe-id="${pe.id}">${text(label)}</a>`;
+}
+
+function groupByEcole(classes: Classe[]): Map<number, Classe[]> {  const classesByEcole = new Map<number, Classe[]>();
   classes.forEach((classe) => {
     if (classe.ecole === null) {
       return;
@@ -281,24 +412,26 @@ function groupByEcole(classes: Classe[]): Map<number, Classe[]> {
   return classesByEcole;
 }
 
-async function fetchData(): Promise<{ ecoles: Ecole[]; classes: Classe[] }> {
-  const [ecoles, classes] = await Promise.all([
+async function fetchData(): Promise<{ ecoles: Ecole[]; classes: Classe[]; pe: Pe[] }> {
+  const [ecoles, classes, pe] = await Promise.all([
     invoke<Ecole[]>("get_ecoles"),
     invoke<Classe[]>("get_all_classes"),
+    invoke<Pe[]>("get_pe"),
   ]);
   console.log(ecoles);
-  return { ecoles, classes };
+  return { ecoles, classes, pe };
 }
 
 async function loadAll(docId: string): Promise<void> {
   showOnly(statusView);
-  statusMessage.textContent = "Chargement des écoles et des classes…";
+  statusMessage.textContent = "Chargement des écoles, des classes et des enseignants…";
   hideError(schoolsError);
   try {
-    const { ecoles, classes } = await fetchData();
+    const { ecoles, classes, pe } = await fetchData();
     activeDocId = docId;
-    saveCache(docId, ecoles, classes);
+    saveCache(docId, ecoles, classes, pe);
     cachedFetchedAt = new Date().toISOString();
+    indexPe(pe);
     renderSchools(ecoles, groupByEcole(classes));
     updateLastFetch(cachedFetchedAt, "ok");
     showOnly(schoolsView);
@@ -317,12 +450,13 @@ async function refreshInBackground(docId: string): Promise<void> {
   reloadBtn.classList.add("busy");
   updateLastFetch(cachedFetchedAt, "refreshing");
   try {
-    const { ecoles, classes } = await fetchData();
+    const { ecoles, classes, pe } = await fetchData();
     if (activeDocId !== docId) {
       return;
     }
-    saveCache(docId, ecoles, classes);
+    saveCache(docId, ecoles, classes, pe);
     cachedFetchedAt = new Date().toISOString();
+    indexPe(pe);
     renderSchools(ecoles, groupByEcole(classes));
     updateLastFetch(cachedFetchedAt, "ok");
   } catch {
@@ -344,6 +478,7 @@ async function init(): Promise<void> {
       const cached = loadCache(config.doc_id);
       if (cached) {
         cachedFetchedAt = cached.fetched_at;
+        indexPe(cached.pe);
         renderSchools(cached.ecoles, groupByEcole(cached.classes));
         updateLastFetch(cachedFetchedAt, "ok");
         showOnly(schoolsView);

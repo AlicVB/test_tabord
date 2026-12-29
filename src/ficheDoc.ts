@@ -47,8 +47,24 @@ export interface Classe {
   niveau: string | null;
   titulaire: string | null;
   complements: string | null;
+  titulaire_mail: string | null;
+  complement_1_mail: string | null;
   infos: string | null;
   mails: string | null;
+}
+
+export interface Pe {
+  id: number;
+  nom: string | null;
+  prenom: string | null;
+  mail: string | null;
+  statut: string | null;
+  anciennete: string | null;
+  jours_travailles: string | null;
+  infos: string | null;
+  tuteur: string | null;
+  postes: string | null;
+  ecoles: string | null;
 }
 
 const MM = 72 / 25.4;

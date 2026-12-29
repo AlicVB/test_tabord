@@ -80,6 +80,14 @@ async fn get_all_classes(app: AppHandle) -> Result<Vec<grist::Classe>, String> {
 }
 
 #[tauri::command]
+async fn get_pe(app: AppHandle) -> Result<Vec<grist::Pe>, String> {
+    let config = require_config(&app)?;
+    let mut pe = grist::fetch_pe(&CLIENT, &config.api_key, &config.doc_id).await?;
+    pe.sort_by(|a, b| (&a.nom, &a.prenom).cmp(&(&b.nom, &b.prenom)));
+    Ok(pe)
+}
+
+#[tauri::command]
 fn write_temp_pdf(file_name: String, data_base64: String) -> Result<String, String> {
     use base64::Engine;
     let cleaned: String = file_name
@@ -115,6 +123,7 @@ pub fn run() {
             get_ecoles,
             get_classes,
             get_all_classes,
+            get_pe,
             write_temp_pdf
         ])
         .run(tauri::generate_context!())
