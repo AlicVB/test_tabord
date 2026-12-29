@@ -47,6 +47,18 @@ body {
   font-size: 2rem;
   color: white;
   font-weight: bold;
+  cursor: pointer;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  opacity: 0.55;
+  user-select: none;
+}
+#app-header h1:hover {
+  opacity: 0.85;
+}
+#app-header h1.active {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .header-actions {
@@ -648,4 +660,20 @@ a.pe-link:hover {
 .pe-modal-fields dd {
   margin: 0;
   color: var(--text);
+}
+
+/* Vue enseignants : table triable */
+.pe-table th.pe-sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.pe-table th.pe-sortable:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+.pe-table th.sorted {
+  color: var(--primary);
+}
+.pe-sort-indicator {
+  font-size: 0.75em;
 }
