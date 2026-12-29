@@ -183,10 +183,11 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
     const dirPe = findPeByDir(ecole.dir);
     const dirHtml = dirPe ? peLink(dirPe, ecole.dir ?? "") : text(ecole.dir);
+    const rne_link = ecole.rne === null  || ecole.rne === "" ? "" : "<a href=\"mailto:ce." + text(ecole.rne) + "@ac-lyon.fr\">" + text(ecole.rne) + "</a>";
     const values: (string | null)[] = [
       name,
       ecole.ref_,
-      ecole.rne,
+      rne_link,
       format_tel(ecole.tel),
       nb,
       dirHtml,
@@ -264,7 +265,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     });
 
     const ficheBtn = document.createElement("div");
-    ficheBtn.className = cell_cl + " no-print";
+    ficheBtn.className = cell_cl + " school-cell-btn no-print";
     const ficheBtni = document.createElement("img");
     ficheBtni.title = "Télécharger la fiche école en PDF";
     ficheBtni.src = "src/assets/application-pdf.svg";
@@ -272,14 +273,19 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       event.stopPropagation();
       ficheBtni.style.opacity = "0.4";
       void generateFichePdf(ecole, classes)
-        /*.catch((error) => {
+        .catch((error) => {
           showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
-        })*/
+        })
         .finally(() => {
           ficheBtni.style.opacity = "";
         });
     });
     ficheBtn.append(ficheBtni);
+    const ficheBtnMailAll = document.createElement("a");
+    ficheBtnMailAll.href = "mailto:ce." + ecole.rne + "ac-lyon.fr?cc=" + ecole.liste_mails;
+    ficheBtnMailAll.title = "Envoyer un mail à tous les enseignants de l'école"
+    ficheBtnMailAll.innerHTML = "<img src=\"src/assets/mail-copy.svg\"/>"
+    ficheBtn.append(ficheBtnMailAll);
 
     section.append(...cells, ficheBtn, panel);
     schoolsList.appendChild(section);
@@ -302,6 +308,7 @@ function showPeModal(pe: Pe): void {
     ["Écoles", pe.ecoles],
     ["Infos", pe.infos],
   ];
+  console.log(fields);
   let fieldsHtml = "";
   if (pe.mail) {
     fieldsHtml += `<dt>Mail</dt><dd><a href="mailto:${text(pe.mail)}">${text(pe.mail)}</a></dd>`;

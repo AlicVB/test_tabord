@@ -181,10 +181,13 @@ h2 {
   justify-content: center;
   margin-top: 7px;
 }
+.school-cell-btn {
+  flex-direction: row;
+}
 .school-cell-same {
   margin-top: 2px;
 }
-.school-cell>img {
+.school-cell-btn img {
   height: 2rem;
 }
 .school-cell:first-child {

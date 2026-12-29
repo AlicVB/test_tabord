@@ -46,6 +46,7 @@ pub struct Ecole {
     pub horaires_matin: Option<String>,
     pub horaire_am: Option<String>,
     pub recreations: Option<String>,
+    pub liste_mails: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -206,7 +207,7 @@ pub async fn fetch_ecoles(
             horaires_matin: field_string(&record.fields, "Horiares_matin"),
             horaire_am: field_string(&record.fields, "Horaires_am"),
             recreations: field_string(&record.fields, "recreations"),
-
+            liste_mails: field_string(&record.fields, "Liste_Mails"),
         })
         .collect())
 }

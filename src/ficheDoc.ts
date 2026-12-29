@@ -37,6 +37,7 @@ export interface Ecole {
   horaires_matin: string | null;
   horaire_am: string | null;
   recreations: string | null;
+  liste_mails: string | null;
 }
 
 export interface Classe {
