@@ -1,7 +1,12 @@
 /**
  * Vue « Écoles » : lignes écoles indépendantes (grille CSS), chacune
- * dépliable pour afficher le tableau de ses classes, avec boutons d'action
- * (fiche PDF, CSV des enseignants, mail à tous les enseignants).
+ * dépliable pour afficher le tableau de ses classes.
+ * Toutes les actions (fiche PDF, CSV des enseignants, mail collectif,
+ * modification, ajout/suppression de classe) sont regroupées dans un menu
+ * ouvert par une icône unique ⋮ en fin de ligne (voir rowMenu.ts).
+ * Les écritures Grist passent par recordEdit.ts (bouton « Enregistrer »
+ * explicite + détection de conflits) puis déclenchent un rafraîchissement
+ * via appState.notifyDataChanged().
  */
 
 import type { Classe, Ecole } from "./ficheDoc";
@@ -10,6 +15,81 @@ import { generateFichePdf } from "./fichePdf";
 import { openEcoleCsv } from "./exports";
 import { formatTel, peLink, schoolMailto } from "./links";
 import { allPe, peFromDirName, peFromMail } from "./peIndex";
+import { openRowMenu, type RowMenuItem } from "./rowMenu";
+import { openRecordEdit, confirmDeleteRecord } from "./recordEdit";
+import { CLASSE_EDIT_FIELDS, ECOLE_EDIT_FIELDS } from "./editFields";
+import { notifyDataChanged } from "./appState";
+
+/** Valeurs d'un objet (champs TS) sous forme { clé -> string } pour le formulaire. */
+function baseFrom(obj: Record<string, unknown>, keys: string[]): Record<string, string> {
+  const base: Record<string, string> = {};
+  keys.forEach((key) => {
+    const value = obj[key];
+    base[key] = value === null || value === undefined ? "" : String(value);
+  });
+  return base;
+}
+
+/** Menu d'édition d'une école (formulaire avec tous les champs modifiables). */
+function editEcole(ecole: Ecole): void {
+  openRecordEdit({
+    tableId: "T_ecoles",
+    rowId: ecole.id,
+    title: `Modifier l'école ${ecole.nom_court ?? ecole.id}`,
+    fields: ECOLE_EDIT_FIELDS,
+    base: baseFrom(ecole as unknown as Record<string, unknown>, ECOLE_EDIT_FIELDS.map((f) => f.key)),
+    onSaved: notifyDataChanged,
+  });
+}
+
+/** Formulaire de création d'une classe rattachée à l'école (référence Ecole). */
+function addClasse(ecole: Ecole): void {
+  openRecordEdit({
+    tableId: "T_classes",
+    rowId: null,
+    title: `Ajouter une classe à ${ecole.nom_court ?? ecole.id}`,
+    fields: CLASSE_EDIT_FIELDS,
+    base: {},
+    extraFields: { Ecole: ecole.id },
+    onSaved: notifyDataChanged,
+  });
+}
+
+/** Suppression d'une classe (avec confirmation). */
+function deleteClasse(classe: Classe): void {
+  confirmDeleteRecord("T_classes", classe.id, `la classe ${classe.niveau ?? classe.id}`, notifyDataChanged);
+}
+
+/** Icône ⋮ d'une ligne de classe : menu modifier / supprimer. */
+function attachClasseMenu(row: HTMLTableRowElement, classe: Classe): void {
+  const cell = document.createElement("td");
+  cell.className = "row-actions-cell no-print";
+  const menuIcon = document.createElement("img");
+  menuIcon.src = "src/assets/menu.svg";
+  menuIcon.title = "Actions de la classe";
+  menuIcon.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const items: RowMenuItem[] = [
+      { label: "Modifier la classe", title: "Modifier les informations de la classe dans GRIST", action: () => editClasse(classe) },
+      { label: "Supprimer la classe", title: "Supprimer définitivement cette classe", danger: true, action: () => deleteClasse(classe) },
+    ];
+    openRowMenu(menuIcon, items);
+  });
+  cell.append(menuIcon);
+  row.append(cell);
+}
+
+/** Menu d'édition d'une classe existante. */
+function editClasse(classe: Classe): void {
+  openRecordEdit({
+    tableId: "T_classes",
+    rowId: classe.id,
+    title: `Modifier la classe ${classe.niveau ?? classe.id}`,
+    fields: CLASSE_EDIT_FIELDS,
+    base: baseFrom(classe as unknown as Record<string, unknown>, CLASSE_EDIT_FIELDS.map((f) => f.key)),
+    onSaved: notifyDataChanged,
+  });
+}
 
 const schoolsList = required<HTMLElement>("schools-list");
 const schoolsError = required<HTMLElement>("schools-error");
@@ -76,10 +156,21 @@ function buildClassesPanel(classes: Classe[]): HTMLDivElement {
     html += "<td class=\"cell-max\">" + text(classe.infos) + "<td>";
   });
   body.innerHTML = html;
+  // Icône d'actions ⋮ en fin de chaque ligne de classe
+  Array.from(body.rows).forEach((row, index) => {
+    const classe = classes[index];
+    if (classe) {
+      attachClasseMenu(row, classe);
+    }
+  });
   return panel;
 }
 
-/** Ajoute les boutons d'action (PDF, CSV, mail collectif) en fin de ligne école. */
+/**
+ * Cellule d'actions en fin de ligne école : une icône ⋮ ouvrant le menu
+ * regroupant fiche PDF, CSV, mail collectif, modification de l'école
+ * et ajout d'une classe.
+ */
 function buildActionButtons(
   ecole: Ecole,
   classes: Classe[],
@@ -87,48 +178,54 @@ function buildActionButtons(
 ): HTMLDivElement {
   const actions = document.createElement("div");
   actions.className = cellClass + " school-cell-btn no-print";
-
-  const pdfIcon = document.createElement("img");
-  pdfIcon.title = "Télécharger la fiche école en PDF";
-  pdfIcon.src = "src/assets/application-pdf.svg";
-  pdfIcon.addEventListener("click", (event) => {
+  const menuIcon = document.createElement("img");
+  menuIcon.src = "src/assets/menu.svg";
+  menuIcon.title = "Actions de l'école";
+  menuIcon.addEventListener("click", (event) => {
     event.stopPropagation();
-    pdfIcon.style.opacity = "0.4";
-    void generateFichePdf(ecole, classes)
-      .catch((error) => {
-        showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
-      })
-      .finally(() => {
-        pdfIcon.style.opacity = "";
-      });
+    const items: RowMenuItem[] = [
+      {
+        label: "Fiche école PDF",
+        title: "Créer et ouvrir la fiche de l'école en PDF",
+        action: () => {
+          void generateFichePdf(ecole, classes).catch((error) => {
+            showError(schoolsError, `Échec de génération du PDF : ${String(error)}`);
+          });
+        },
+      },
+      {
+        label: "CSV des enseignants",
+        title: "Créer et ouvrir un CSV des enseignants de l'école avec leurs affectations",
+        action: () => {
+          void openEcoleCsv(ecole, classes, allPe()).catch((error) => {
+            showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
+          });
+        },
+      },
+      {
+        label: "Mail à tous les enseignants",
+        title: "Ouvrir le client mail avec la liste de diffusion de l'école en copie",
+        action: () => openMailto(schoolMailto(ecole)),
+      },
+      { label: "Modifier l'école", title: "Modifier les informations de l'école dans GRIST", action: () => editEcole(ecole) },
+      { label: "Ajouter une classe", title: "Créer une nouvelle classe dans cette école", action: () => addClasse(ecole) },
+    ];
+    openRowMenu(menuIcon, items);
   });
-  actions.append(pdfIcon);
-
-  const csvIcon = document.createElement("img");
-  csvIcon.title = "Télécharger la liste des enseignants de l'école";
-  csvIcon.src = "src/assets/csv.svg";
-  csvIcon.addEventListener("click", (event) => {
-    event.stopPropagation();
-    csvIcon.style.opacity = "0.4";
-    void openEcoleCsv(ecole, classes, allPe())
-      .catch((error) => {
-        showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
-      })
-      .finally(() => {
-        csvIcon.style.opacity = "";
-      });
-  });
-  actions.append(csvIcon);
-
-  const mailto = schoolMailto(ecole);
-  if (mailto) {
-    const mailIcon = document.createElement("a");
-    mailIcon.href = mailto;
-    mailIcon.title = "Envoyer un mail à tous les enseignants de l'école";
-    mailIcon.innerHTML = "<img src=\"src/assets/mail-copy.svg\"/>";
-    actions.append(mailIcon);
-  }
+  actions.append(menuIcon);
   return actions;
+}
+
+/** Ouvre un lien mailto via un clic programmatique (intercepté par main.ts). */
+function openMailto(href: string | null): void {
+  if (!href) {
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = href;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 /**

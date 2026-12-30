@@ -17,6 +17,7 @@ import { allPe, indexPe, peFromId } from "./peIndex";
 import { renderPe } from "./peTable";
 import { renderSchools, clearExpandedSchools, groupByEcole } from "./schools";
 import { hidePeModal, showPeModal } from "./peModal";
+import { onDataChanged } from "./appState";
 
 interface GristConfig {
   api_key: string;
@@ -49,6 +50,15 @@ const peSearchBtn = required<HTMLImageElement>("pe-search-btn");
 
 const MAIN_VIEWS = [setupView, statusView, schoolsView, peView];
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+// Après toute écriture Grist réussie (édition/ajout/suppression),
+// rafraîchissement en tâche de fond : l'interface et le cache sont mis à jour
+// en conservant les écoles dépliées.
+onDataChanged(() => {
+  if (activeDocId) {
+    void refreshInBackground(activeDocId);
+  }
+});
 
 type Mode = "ecoles" | "enseignants";
 let currentMode: Mode = "ecoles";

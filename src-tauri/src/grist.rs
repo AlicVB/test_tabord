@@ -338,6 +338,11 @@ mod tests {
     }
 
     #[test]
+    fn record_filter_uses_id_column() {
+        assert_eq!(record_filter(42), "{\"id\": [42]}");
+    }
+
+    #[test]
     fn url_encode_matches_documentation() {
         assert_eq!(
             url_encode("{\"pet\": [\"cat\", \"dog\"]}"),
@@ -348,4 +353,125 @@ mod tests {
             "%7B%22Ecole%22%3A%20%5B%5B3%5D%5D%7D"
         );
     }
+}
+
+/// Champs bruts d'un enregistrement (nom de colonne Grist -> valeur JSON).
+pub type RawFields = HashMap<String, Value>;
+
+/// Filtre JSON sur l'identifiant d'une ligne : {"id": [rowId]}
+/// (la colonne id est une valeur simple, pas une référence).
+fn record_filter(row_id: i64) -> String {
+    format!("{{\"id\": [{row_id}]}}")
+}
+
+/// Erreurs explicites pour les écritures Grist.
+fn check_write_status(status: StatusCode, table_id: &str) -> Result<(), String> {
+    if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
+        return Err("Clé API invalide ou non autorisée (écriture refusée).".to_string());
+    }
+    if status == StatusCode::NOT_FOUND {
+        return Err(format!(
+            "Document ou table introuvable ({table_id}). Vérifiez l'ID du document."
+        ));
+    }
+    if !status.is_success() {
+        return Err(format!(
+            "Erreur GRIST {status} lors de l'écriture dans {table_id}."
+        ));
+    }
+    Ok(())
+}
+
+/// Récupère les champs bruts d'un enregistrement (par id). Utilisé avant une
+/// écriture pour détecter les modifications concurrentes : si les valeurs
+/// distantes diffèrent de celles chargées par l'application, quelqu'un
+/// d'autre a modifié la ligne entre-temps.
+pub async fn fetch_record_fields(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+) -> Result<Option<RawFields>, String> {
+    let records = fetch_table(
+        client,
+        api_key,
+        doc_id,
+        table_id,
+        Some(record_filter(row_id)),
+    )
+    .await?;
+    Ok(records.into_iter().next().map(|record| record.fields))
+}
+
+/// Met à jour les champs d'un enregistrement existant (PATCH ; seuls les
+/// champs fournis sont modifiés).
+pub async fn update_record_fields(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+    fields: RawFields,
+) -> Result<(), String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
+    let body = serde_json::json!({"records": [{"id": row_id, "fields": fields}]});
+    let response = client
+        .patch(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)
+}
+
+/// Crée un enregistrement et retourne son rowId. Pour une colonne
+/// référence (ex. Ecole), la valeur attendue est le rowId cible.
+pub async fn create_record(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    fields: RawFields,
+) -> Result<i64, String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
+    let body = serde_json::json!({"records": [{"fields": fields}]});
+    let response = client
+        .post(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)?;
+    let payload: GristRecords = response
+        .json()
+        .await
+        .map_err(|e| format!("Réponse GRIST illisible : {e}"))?;
+    payload
+        .records
+        .first()
+        .map(|record| record.id)
+        .ok_or_else(|| "Réponse GRIST sans identifiant.".to_string())
+}
+
+/// Supprime un enregistrement (endpoint dédié /records/delete).
+pub async fn delete_record(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+) -> Result<(), String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records/delete");
+    let body = serde_json::json!({"ids": [row_id]});
+    let response = client
+        .post(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)
 }
