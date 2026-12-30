@@ -88,8 +88,9 @@ async fn get_pe(app: AppHandle) -> Result<Vec<grist::Pe>, String> {
 }
 
 #[tauri::command]
-fn write_temp_pdf(file_name: String, data_base64: String) -> Result<String, String> {
+fn write_temp_file(file_name: String, data_base64: String) -> Result<String, String> {
     use base64::Engine;
+    const EXTENSIONS: [&str; 2] = [".pdf", ".csv"];
     let cleaned: String = file_name
         .chars()
         .map(|c| {
@@ -100,14 +101,14 @@ fn write_temp_pdf(file_name: String, data_base64: String) -> Result<String, Stri
             }
         })
         .collect();
-    if cleaned.is_empty() || !cleaned.ends_with(".pdf") {
-        return Err("Nom de fichier PDF invalide.".to_string());
+    if cleaned.is_empty() || !EXTENSIONS.iter().any(|ext| cleaned.ends_with(ext)) {
+        return Err("Nom de fichier invalide (extensions autorisées : pdf, csv).".to_string());
     }
     let data = base64::engine::general_purpose::STANDARD
         .decode(data_base64)
-        .map_err(|e| format!("Contenu PDF illisible : {e}"))?;
+        .map_err(|e| format!("Contenu illisible : {e}"))?;
     let path = std::env::temp_dir().join(cleaned);
-    std::fs::write(&path, data).map_err(|e| format!("Impossible d'écrire le PDF : {e}"))?;
+    std::fs::write(&path, data).map_err(|e| format!("Impossible d'écrire le fichier : {e}"))?;
     Ok(path.to_string_lossy().to_string())
 }
 
@@ -124,7 +125,7 @@ pub fn run() {
             get_classes,
             get_all_classes,
             get_pe,
-            write_temp_pdf
+            write_temp_file
         ])
         .run(tauri::generate_context!())
         .expect("erreur lors du lancement de l'application");

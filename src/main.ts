@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { generateAllFichesPdf, generateFichePdf } from "./fichePdf";
 import type { Classe, Ecole, Pe } from "./ficheDoc";
+import { openAllEcolesCsv, openAllPeCsv, openEcoleCsv } from "./exports";
+import { openPeSearch } from "./peSearch";
 
 interface GristConfig {
   api_key: string;
@@ -35,6 +37,9 @@ const lastFetch = required<HTMLElement>("last-fetch");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
 const pdfAllBtn = required<HTMLImageElement>("pdf-all-btn");
+const peAllBtn = required<HTMLImageElement>("pe-all-btn");
+const ecoleAllBtn = required<HTMLImageElement>("ecole-all-btn");
+const peSearchBtn = required<HTMLImageElement>("pe-search-btn");
 
 let currentEcoles: Ecole[] = [];
 let currentClassesByEcole = new Map<number, Classe[]>();
@@ -287,6 +292,17 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     const ficheBtnCSVAll = document.createElement("img");
     ficheBtnCSVAll.title = "Télécharger la liste des enseignants de l'école"
     ficheBtnCSVAll.src = "src/assets/csv.svg"
+    ficheBtnCSVAll.addEventListener("click", (event) => {
+      event.stopPropagation();
+      ficheBtnCSVAll.style.opacity = "0.4";
+      void openEcoleCsv(ecole, classes)
+        .catch((error) => {
+          showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
+        })
+        .finally(() => {
+          ficheBtnCSVAll.style.opacity = "";
+        });
+    });
     ficheBtn.append(ficheBtnCSVAll);
     const ficheBtnMailAll = document.createElement("a");
     ficheBtnMailAll.href = "mailto:ce." + ecole.rne + "ac-lyon.fr?cc=" + ecole.liste_mails;
@@ -689,6 +705,43 @@ pdfAllBtn.addEventListener("click", () => {
     .finally(() => {
       pdfAllBtn.style.opacity = "";
     });
+});
+
+peAllBtn.addEventListener("click", () => {
+  if (currentPe.length === 0) {
+    return;
+  }
+  hideError(schoolsError);
+  peAllBtn.style.opacity = "0.4";
+  void openAllPeCsv(currentPe)
+    .catch((error) => {
+      showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
+    })
+    .finally(() => {
+      peAllBtn.style.opacity = "";
+    });
+});
+
+ecoleAllBtn.addEventListener("click", () => {
+  if (currentEcoles.length === 0) {
+    return;
+  }
+  hideError(schoolsError);
+  ecoleAllBtn.style.opacity = "0.4";
+  void openAllEcolesCsv(currentEcoles)
+    .catch((error) => {
+      showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
+    })
+    .finally(() => {
+      ecoleAllBtn.style.opacity = "";
+    });
+});
+
+peSearchBtn.addEventListener("click", () => {
+  if (currentPe.length === 0) {
+    return;
+  }
+  openPeSearch(currentPe, showPeModal);
 });
 
 void init();

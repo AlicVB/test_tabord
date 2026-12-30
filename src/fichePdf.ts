@@ -10,7 +10,7 @@ pdfMake.addVirtualFileSystem(vfsFonts);
 export async function generateFichePdf(ecole: Ecole, classes: Classe[]): Promise<void> {
   const pdf = pdfMake.createPdf(buildFicheDocDefinition(ecole, classes));
   const base64 = await pdf.getBase64();
-  const path = await invoke<string>("write_temp_pdf", {
+  const path = await invoke<string>("write_temp_file", {
     fileName: `fiche-ecole-${ecole.id}.pdf`,
     dataBase64: base64,
   });
@@ -23,7 +23,7 @@ export async function generateAllFichesPdf(
 ): Promise<void> {
   const pdf = pdfMake.createPdf(buildAllFichesDocDefinition(ecoles, classesByEcole));
   const base64 = await pdf.getBase64();
-  const path = await invoke<string>("write_temp_pdf", {
+  const path = await invoke<string>("write_temp_file", {
     fileName: "fiches-ecoles.pdf",
     dataBase64: base64,
   });
