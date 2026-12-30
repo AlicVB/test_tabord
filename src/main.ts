@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { generateAllFichesPdf, generateFichePdf } from "./fichePdf";
 import type { Classe, Ecole, Pe } from "./ficheDoc";
 import { openAllEcolesCsv, openAllPeCsv, openEcoleCsv } from "./exports";
@@ -362,6 +363,26 @@ function showPeModal(pe: Pe): void {
   });
   document.body.appendChild(overlay);
 }
+
+document.addEventListener(
+  "click",
+  (event) => {
+    const link = (event.target as HTMLElement).closest('a[href^="mailto:"]');
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const href = link.getAttribute("href");
+    if (!href) {
+      return;
+    }
+    void openUrl(href).catch((error) => {
+      showError(schoolsError, `Impossible d'ouvrir le client mail : ${String(error)}`);
+    });
+  },
+  true,
+);
 
 document.addEventListener(
   "click",
