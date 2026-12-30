@@ -47,7 +47,13 @@ export interface Classe {
   effectif_par_niveau: string | null;
   niveau: string | null;
   titulaire: string | null;
+  titulaire_nom: string | null;
+  titulaire_prenom: string | null;
+  titulaire_jours: string | null;
   complements: string | null;
+  complement_1_nom: string | null;
+  complement_1_prenom: string | null;
+  complement_1_jours: string | null;
   titulaire_mail: string | null;
   complement_1_mail: string | null;
   infos: string | null;

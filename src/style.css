@@ -705,3 +705,95 @@ a.pe-link:hover {
 .pe-table th:last-child {
   width: 99%;
 }
+/* Surimpression recherche enseignant */
+.pe-search-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 1100;
+}
+.pe-search {
+  background: #ffffff;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  width: min(34rem, calc(100% - 2rem));
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.pe-search-bar {
+  display: flex;
+  gap: 0.5rem;
+}
+.pe-search-bar input {
+  flex: 1;
+  font-size: 1rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: #ffffff;
+}
+.pe-search-bar input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+.pe-search-bar button {
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  background: #f2f2f2;
+  color: var(--text);
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+.pe-search-bar button:hover {
+  background: #e6e6e6;
+}
+.pe-search-hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 0.35rem;
+  min-height: 1em;
+}
+.pe-search-results {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.pe-search-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.pe-search-item.active,
+.pe-search-item:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+.pe-search-name {
+  color: var(--text);
+}
+.pe-search-mail {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-search-empty {
+  padding: 0.35rem 0.5rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.pe-search mark {
+  background: transparent;
+  color: var(--primary);
+  font-weight: 700;
+}
