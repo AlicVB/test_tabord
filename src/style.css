@@ -9,25 +9,21 @@
   --error: #dc2626;
   --radius: 10px;
 }
-
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   font-size: 14px;
 }
-
 body {
   font-family: "Marianne", "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
 }
-
 .container {
   padding: 0.5rem 0.5rem;
 }
-
 #app-header {
   display: flex;
   align-items: center;
@@ -42,7 +38,6 @@ body {
 #app-header img:hover {
   background-color: #627cb4;
 }
-
 #app-header h1 {
   font-size: 2rem;
   color: white;
@@ -60,23 +55,19 @@ body {
   opacity: 1;
   background: rgba(255, 255, 255, 0.18);
 }
-
 .header-actions {
   display: flex;
   gap: 0.5rem;
 }
-
 .last-fetch {
   align-self: center;
   color: #f0f0f0;
   font-size: 0.85rem;
   white-space: nowrap;
 }
-
 .last-fetch.error {
   color: #ffe08a;
 }
-
 .header-actions img.busy {
   opacity: 0.4;
   pointer-events: none;
@@ -86,17 +77,16 @@ body {
   animation: spin 1s linear infinite;
 }
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
-
 h2 {
   margin-bottom: 0.75rem;
 }
-
 .hidden {
   display: none !important;
 }
-
 .card {
   background: var(--card);
   border-radius: var(--radius);
@@ -105,31 +95,26 @@ h2 {
   max-width: 560px;
   margin: 2rem auto;
 }
-
 .card p {
   color: var(--muted);
   margin-bottom: 1rem;
 }
-
 #setup-form {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
-
 #setup-form label {
   font-size: 0.9rem;
   font-weight: 600;
   margin-top: 0.5rem;
 }
-
 #setup-form input {
   padding: 0.65rem 0.75rem;
   border: 1px solid #d1d5db;
   border-radius: var(--radius);
   font-size: 1rem;
 }
-
 #setup-form button {
   margin-top: 1rem;
   padding: 0.65rem 1.2rem;
@@ -140,31 +125,25 @@ h2 {
   font-size: 1rem;
   cursor: pointer;
 }
-
 #setup-form button:hover {
   background: var(--primary-dark);
 }
-
 #setup-form button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
-
 .error {
   color: var(--error);
   margin: 0.75rem 0;
 }
-
 .status {
   text-align: center;
   color: var(--muted);
   margin: 2rem 0;
 }
-
 #schools-list {
   display: grid;
-  grid-template-columns:
-    max-content
+  grid-template-columns: max-content
     max-content
     max-content
     max-content
@@ -175,12 +154,10 @@ h2 {
     auto
     max-content;
 }
-
 .school {
   display: contents;
   cursor: pointer;
 }
-
 .school-cell {
   padding: 0.4rem 0.65rem;
   white-space: nowrap;
@@ -212,33 +189,19 @@ h2 {
 .school-cell:nth-child(8) {
   font-family: monospace;
 }
-.school-cell:nth-last-child(2){
+.school-cell:nth-last-child(2) {
   border-radius: 0 8px 8px 0;
 }
-.school.open .school-cell:nth-last-child(2){
+.school.open .school-cell:nth-last-child(2) {
   border-radius: 0 8px 0 0;
 }
 .school.open .school-cell {
   background: #99d3f9;
 }
-
 .school-cell:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-
-.chevron {
-  display: inline-block;
-  margin-right: 0.4rem;
-  color: var(--primary);
-  font-size: 0.9rem;
-  transition: transform 0.15s ease;
-}
-
-.school.open .chevron {
-  transform: rotate(90deg);
-}
-
 .school-classes {
   grid-column: 1 / -1;
   overflow-x: auto;
@@ -261,13 +224,11 @@ h2 {
   color: var(--muted);
   padding: 2rem 0;
 }
-
 .data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
-
 .data-table th,
 .data-table td {
   text-align: left;
@@ -276,7 +237,6 @@ h2 {
   vertical-align: middle;
   white-space: nowrap;
 }
-
 .data-table th {
   background: #f0f3fa;
   color: var(--muted);
@@ -287,124 +247,18 @@ h2 {
   user-select: none;
   text-align: center;
 }
-
 .data-table th:hover {
   color: var(--primary);
 }
-
 .data-table th.sorted {
   color: var(--primary);
 }
-
-.sort-arrow {
-  margin-left: 0.3rem;
-  font-size: 0.7rem;
-}
-
-.col-resizer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 9px;
-  height: 100%;
-  cursor: col-resize;
-}
-
-.col-resizer:hover {
-  background: rgba(47, 111, 237, 0.3);
-}
-
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }
-
 .data-table a {
   color: var(--primary);
   word-break: break-all;
-}
-
-.empty {
-  text-align: center;
-  color: var(--muted);
-  padding: 1.5rem !important;
-}
-
-/* === Bouton fiche === */
-.fiche-btn {
-  background: var(--primary);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 0.3rem 0.5rem;
-  cursor: pointer;
-  font-size: 1rem;
-  margin-top: 5px;
-  align-self: center;
-  justify-self: center;
-}
-.fiche-btn:hover {
-  background: var(--primary-dark);
-}
-
-/* === Vue détail école === */
-#ecole-detail-view {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgb(121, 121, 121);
-  display: flex;
-  align-items: start;
-  justify-content: center;
-  padding: 2mm;
-}
-.detail-btn {
-  display: flex;
-  flex-direction: column;
-}
-.detail-btn>img {
-  width: 14mm;
-  padding: 0 2mm;
-}
-#back-to-list-btn {
-  left: 2mm;
-}
-#print-fiche-btn {
-  right: 2mm;
-}
-
-.fiche-a4 {
-  background: #fff;
-  color: #1a1a1a;
-  font-family: Arial, "Segoe UI", system-ui, sans-serif;
-  font-size: 9pt;
-  max-width: 210mm;
-  margin: 0 auto;
-  padding: 1cm;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-.fiche-a4 header {
-  display : flex;
-  align-items: center;
-  gap: 2mm;
-  margin-bottom: 4mm;
-}
-.fiche-date {
-  font-size: 8pt;
-  font-style: italic;
-}
-.fiche-header {
-  background: linear-gradient(135deg, #787878, #404040);
-  color: #ffd865;
-  border-radius: 3mm;
-  padding: 1.5mm 4mm;
-  flex: 1;
-  display: flex;
-  align-items: center;
 }
 .titles {
   flex: 1;
@@ -412,197 +266,23 @@ h2 {
   display: flex;
   justify-content: center;
 }
-.fiche-header h1 {
-  font-size: 16pt;
-  font-weight: bold;
-}
-
-.pills {
-  display: flex;
-  gap: 2mm;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.pills div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1mm;
-}
-.pill {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 5mm;
-  padding: 0.8mm 3mm;
-  font-size: 8pt;
-  color: var(--primary-dark);
-}
-.fiche-a4 .pill,
-.fiche-a4 .pill b,
-.fiche-a4 .pill a {
-  font-size: 8pt;
-}
-.pill b {
-  color: #1a1a1a;
-  font-weight: 600;
-}
-.pill a {
-  color: inherit;
-  text-decoration: none;
-}
-.pill-tel {
-  display: flex;
-  gap: 1mm;
-}
-.pill-tel b {
-  display: flex;
-  flex-direction: column;
-}
-.fiche-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3mm;
-  margin-bottom: 4mm;
-}
-
-.detail-section {
-  border-radius: 2.5mm;
-  padding: 2.5mm 3mm;
-}
-.detail-section h3 {
-  font-size: 9pt;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  margin-bottom: 1.5mm;
-}
-.detail-section.card-ecole {
-  background: #e8f0fe;
-}
-.detail-section.card-ecole h3 {
-  color: var(--primary-dark);
-}
-.detail-section.card-direction {
-  background: #e6f4ea;
-}
-.detail-section.card-direction h3 {
-  color: #137333;
-}
-.detail-section.card-mairie {
-  background: #fdeeda;
-}
-.detail-section.card-mairie h3 {
-  color: #b06000;
-}
-.detail-section.card-horaires {
-  background: #f3e8fd;
-}
-.detail-section.card-horaires h3 {
-  color: #7b1fa2;
-}
-.detail-section.fiche-classes {
-  background: transparent;
-  padding: 0;
-}
-.detail-section.fiche-classes h3 {
-  color: var(--primary-dark);
-}
-
-.detail-row {
-  display: flex;
-  gap: 2mm;
-  font-size: 8.5pt;
-  line-height: 1.35;
-  margin-bottom: 0.7mm;
-}
-.detail-label {
-  min-width: 20mm;
-  color: rgba(0, 0, 0, 0.55);
-  flex-shrink: 0;
-}
-.fiche-a4 .detail-label,
-.fiche-a4 .detail-value,
-.fiche-a4 .detail-value a {
-  font-size: 8.5pt;
-}
-.detail-value {
-  color: #1a1a1a;
-  word-break: break-word;
-}
-.detail-value a {
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.fiche-classes-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 8.5pt;
-}
-.fiche-classes-table th,
-.fiche-classes-table td {
-  text-align: left;
-  padding: 1mm 2mm;
-  border-bottom: 0.4pt solid #e3e3e3;
-  vertical-align: top;
-}
-.fiche-a4 .fiche-classes-table th,
-.fiche-a4 .fiche-classes-table td {
-  font-size: 8.5pt;
-  white-space: nowrap;
-}
-.fiche-a4 .fiche-classes-table td i {
-  font-style: italic;
-  font-size: 8.5pt;
-  color: #1a1a1a;
-  white-space: nowrap;
-}
-.fiche-classes-table th {
-  background: #494949;
-  color: #fff;
-  font-weight: 600;
-  text-align: center;
-}
-.fiche-classes-table th:first-child {
-  border-radius: 2mm 0 0 0;
-}
-.fiche-classes-table th:last-child {
-  border-radius: 0 2mm 0 0;
-  width: 99%;
-}
-.fiche-classes-table tbody tr:nth-child(even) {
-  background: #9c9c9c;
-}
-
-/* === Impression A4 === */
+/* Impression (les PDF sont générés avec pdfmake) */
 @media print {
   body {
     background: #fff;
   }
   #app-header,
-  .no-print,
-  .detail-toolbar {
+  .no-print {
     display: none !important;
   }
   .container {
     padding: 0;
-  }
-  .fiche-a4 {
-    box-shadow: none;
-    max-width: 100%;
-    padding: 0;
-    margin: 0;
-  }
-  .detail-section {
-    page-break-inside: avoid;
-  }
-  .fiche-classes-table {
-    page-break-inside: avoid;
   }
   @page {
     size: A4;
     margin: 1cm;
   }
 }
-
 /* Liens vers les fiches enseignants (table T_PE) */
 a.pe-link {
   color: var(--primary);
@@ -615,7 +295,6 @@ a.pe-link:hover {
 .pe-complement a.pe-link {
   color: var(--muted);
 }
-
 /* Surimpression fiche enseignant */
 .pe-modal-overlay {
   position: fixed;
@@ -666,7 +345,6 @@ a.pe-link:hover {
   margin: 0;
   color: var(--text);
 }
-
 /* Vue enseignants : table triable */
 .pe-table th.pe-sortable {
   cursor: pointer;
@@ -797,7 +475,6 @@ a.pe-link:hover {
   color: var(--primary);
   font-weight: 700;
 }
-
 /* Menu déroulant des téléchargements */
 .header-actions {
   position: relative;
@@ -841,7 +518,6 @@ a.pe-link:hover {
 .download-item span {
   font-size: 0.95rem;
 }
-
 /* Liens discrets : texte courant + petite icône de type, révélés au survol */
 a.inline-link {
   color: #293b81;
