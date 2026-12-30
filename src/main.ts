@@ -36,9 +36,11 @@ const title_pe = required<HTMLElement>("title-pe");
 const lastFetch = required<HTMLElement>("last-fetch");
 const reloadBtn = required<HTMLButtonElement>("reload-btn");
 const settingsBtn = required<HTMLButtonElement>("settings-btn");
-const pdfAllBtn = required<HTMLImageElement>("pdf-all-btn");
-const peAllBtn = required<HTMLImageElement>("pe-all-btn");
-const ecoleAllBtn = required<HTMLImageElement>("ecole-all-btn");
+const downloadBtn = required<HTMLImageElement>("download-btn");
+const downloadMenu = required<HTMLElement>("download-menu");
+const pdfAllBtn = required<HTMLElement>("pdf-all-btn");
+const peAllBtn = required<HTMLElement>("pe-all-btn");
+const ecoleAllBtn = required<HTMLElement>("ecole-all-btn");
 const peSearchBtn = required<HTMLImageElement>("pe-search-btn");
 
 let currentEcoles: Ecole[] = [];
@@ -381,6 +383,25 @@ document.addEventListener(
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     hidePeModal();
+    downloadMenu.classList.add("hidden");
+  }
+});
+
+downloadBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  downloadMenu.classList.toggle("hidden");
+});
+
+downloadMenu.addEventListener("click", () => {
+  downloadMenu.classList.add("hidden");
+});
+
+document.addEventListener("click", (event) => {
+  if (
+    !downloadMenu.classList.contains("hidden") &&
+    !downloadMenu.contains(event.target as Node)
+  ) {
+    downloadMenu.classList.add("hidden");
   }
 });
 

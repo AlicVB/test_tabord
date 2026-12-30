@@ -797,3 +797,47 @@ a.pe-link:hover {
   color: var(--primary);
   font-weight: 700;
 }
+
+/* Menu déroulant des téléchargements */
+.header-actions {
+  position: relative;
+}
+.download-menu {
+  position: absolute;
+  top: 100%;
+  left: 2.7rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  padding: 0.25rem;
+  background: #ffffff;
+  border-radius: var(--radius);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  z-index: 900;
+}
+.download-menu.hidden {
+  display: none;
+}
+.download-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+}
+.download-item:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+.download-item img {
+  height: 1.3rem;
+  padding: 0;
+}
+#app-header .download-item img:hover {
+  background: none;
+}
+.download-item span {
+  font-size: 0.95rem;
+}

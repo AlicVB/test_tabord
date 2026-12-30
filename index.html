@@ -17,9 +17,18 @@
     <div class="header-actions">
       <img id="settings-btn" title="Accéder aux paramètres" src="src/assets/system-run.svg"/>
       <img id="download-btn" title="Télécharger des documents" src="src/assets/download.svg" />
-      <img id="pdf-all-btn" title="Créer toutes les fiches écoles" src="src/assets/pdf_2.svg" />
-      <img id="pe-all-btn" title="Télécharger la liste de tous les enseignants" src="src/assets/csv.svg" />
-      <img id="ecole-all-btn" title="Télécharger la liste des écoles" src="src/assets/csv.svg" />
+      <img id="download-btn" title="Télécharger des documents" src="src/assets/download.svg" />
+      <div id="download-menu" class="download-menu hidden no-print">
+        <div id="pdf-all-btn" class="download-item" title="Créer toutes les fiches écoles en PDF (une fiche par école, avec ses classes et ses enseignants)">
+          <img src="src/assets/pdf_2.svg" alt="" /><span>Fiches écoles</span>
+        </div>
+        <div id="pe-all-btn" class="download-item" title="Créer et ouvrir un document CSV avec la liste de tous les enseignants (tous les champs de la table T_PE)">
+          <img src="src/assets/csv.svg" alt="" /><span>Liste des enseignants</span>
+        </div>
+        <div id="ecole-all-btn" class="download-item" title="Créer et ouvrir un document CSV avec la liste de toutes les écoles et leurs informations (commune, RNE, directeur…)">
+          <img src="src/assets/csv.svg" alt="" /><span>Liste des écoles</span>
+        </div>
+      </div>
       <img id="pe-search-btn" title="Rechercher un enseignant" src="src/assets/pe-search.svg" />
     </div>
     <div class="titles">
