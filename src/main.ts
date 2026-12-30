@@ -295,7 +295,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
     ficheBtnCSVAll.addEventListener("click", (event) => {
       event.stopPropagation();
       ficheBtnCSVAll.style.opacity = "0.4";
-      void openEcoleCsv(ecole, classes)
+      void openEcoleCsv(ecole, classes, currentPe)
         .catch((error) => {
           showError(schoolsError, `Échec de génération du CSV : ${String(error)}`);
         })

@@ -1,79 +1,74 @@
 import type { Classe, Ecole, Pe } from "./ficheDoc";
 import { buildCsv, openCsv } from "./csv";
 
-function dedupeKey(nom: string, prenom: string): string {
-  return `${nom.trim().toLowerCase()}|${prenom.trim().toLowerCase()}`;
+function normalizeMail(mail: string): string {
+  return mail.trim().toLowerCase();
 }
 
-interface Affectation {
-  nom: string;
-  prenom: string;
-  mail: string;
-  lignes: { niveau: string; jours: string; effectif: string }[];
-}
-
-function addAffectation(
-  map: Map<string, Affectation>,
-  order: string[],
-  nom: string | null,
-  prenom: string | null,
-  mail: string | null,
-  jours: string | null,
-  classe: Classe,
-): void {
-  const nomPropre = (nom ?? "").trim();
-  if (!nomPropre) {
-    return;
+export async function openEcoleCsv(ecole: Ecole, classes: Classe[], pe: Pe[]): Promise<void> {
+  const peByMail = new Map<string, Pe>();
+  for (const p of pe) {
+    if (p.mail) {
+      peByMail.set(normalizeMail(p.mail), p);
+    }
   }
-  const key = dedupeKey(nomPropre, prenom ?? "");
-  let entry = map.get(key);
-  if (!entry) {
-    entry = { nom: nomPropre, prenom: (prenom ?? "").trim(), mail: (mail ?? "").trim(), lignes: [] };
-    map.set(key, entry);
-    order.push(key);
-  }
-  entry.lignes.push({
-    niveau: classe.niveau ?? "",
-    jours: (jours ?? "").trim(),
-    effectif: classe.effectif === null ? "" : String(classe.effectif),
-  });
-}
-
-export async function openEcoleCsv(ecole: Ecole, classes: Classe[]): Promise<void> {
-  const map = new Map<string, Affectation>();
-  const order: string[] = [];
+  const ecoleLabel = [ecole.commune, ecole.nom_complet].filter(Boolean).join(" - ");
+  const rows: (string | number | null | undefined)[][] = [];
   for (const classe of classes) {
     const nomTitulaire = (classe.titulaire_nom ?? "").trim() || (classe.titulaire ?? "").trim();
-    addAffectation(
-      map,
-      order,
-      nomTitulaire || null,
-      classe.titulaire_prenom,
-      classe.titulaire_mail,
-      classe.titulaire_jours,
-      classe,
-    );
-    addAffectation(
-      map,
-      order,
-      classe.complement_1_nom,
-      classe.complement_1_prenom,
-      classe.complement_1_mail,
-      classe.complement_1_jours,
-      classe,
-    );
-  }
-  const rows = order.map((key) => {
-    const entry = map.get(key)!;
-    return [
-      entry.nom,
-      entry.prenom,
-      entry.mail,
-      entry.lignes.map((l) => (l.jours ? `${l.niveau} (${l.jours})` : l.niveau)).join("\n"),
-      entry.lignes.map((l) => l.effectif).join("\n"),
+    const affectations = [
+      {
+        nom: nomTitulaire || null,
+        prenom: classe.titulaire_prenom,
+        mail: classe.titulaire_mail,
+        jours: classe.titulaire_jours,
+      },
+      {
+        nom: classe.complement_1_nom,
+        prenom: classe.complement_1_prenom,
+        mail: classe.complement_1_mail,
+        jours: classe.complement_1_jours,
+      },
     ];
-  });
-  const csv = buildCsv(["Nom", "Prénom", "Mail", "Niveaux", "Effectifs"], rows);
+    for (const aff of affectations) {
+      const nom = (aff.nom ?? "").trim();
+      if (!nom) {
+        continue;
+      }
+      const matched = aff.mail ? peByMail.get(normalizeMail(aff.mail)) : undefined;
+      rows.push([
+        (aff.mail ?? "").trim(),
+        nom,
+        (aff.prenom ?? "").trim(),
+        ecoleLabel,
+        classe.niveau,
+        (aff.jours ?? "").trim(),
+        classe.effectif,
+        classe.infos,
+        matched?.statut ?? "",
+        matched?.anciennete ?? "",
+        matched?.tuteur ?? "",
+        matched?.infos ?? "",
+      ]);
+    }
+  }
+  const csv = buildCsv(
+    [
+      "Mail",
+      "Nom",
+      "Prénom",
+      "École",
+      "Niveau",
+      "Jours",
+      "Effectif",
+      "Infos classe",
+      "Statut",
+      "Ancienneté",
+      "Tuteur",
+      "Infos PE",
+    ],
+    rows,
+  );
   const base = (ecole.nom_court ?? `ecole_${ecole.id}`).replace(/[^\w-]+/g, "_");
   await openCsv(`enseignants_${base}.csv`, csv);
 }
