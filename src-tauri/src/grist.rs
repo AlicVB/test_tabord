@@ -226,7 +226,7 @@ pub async fn fetch_ecoles(
             horaires_matin: field_string(&record.fields, "Horiares_matin"),
             horaire_am: field_string(&record.fields, "Horaires_am"),
             recreations: field_string(&record.fields, "recreations"),
-            liste_mails: field_string(&record.fields, "Liste_Mails"),
+            liste_mails: field_string(&record.fields, "Liste_mails"),
         })
         .collect())
 }
