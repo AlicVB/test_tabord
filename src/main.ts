@@ -151,7 +151,7 @@ function format_tel(value: string | null): string {
   let rep = "";
   tt.forEach((val) => {
     let v = val.replaceAll(" ", ".");
-    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";    
+    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";
   });
   return rep;
 }
@@ -366,25 +366,20 @@ document.addEventListener("keydown", (event) => {
 
 type PeSortKey =
   | "nom"
-  | "prenom"
   | "mail"
-  | "statut"
   | "anciennete"
   | "jours_travailles"
   | "tuteur"
   | "postes"
-  | "ecoles"
   | "infos";
 
 const PE_COLUMNS: { key: PeSortKey; label: string }[] = [
   { key: "nom", label: "Nom prénom" },
   { key: "mail", label: "Mail" },
-  { key: "statut", label: "Statut" },
-  { key: "anciennete", label: "Ancienneté" },
-  { key: "jours_travailles", label: "Jours travaillés" },
-  { key: "tuteur", label: "Tuteur" },
   { key: "postes", label: "Postes" },
-  { key: "ecoles", label: "Écoles" },
+  { key: "jours_travailles", label: "J. travail" },
+  { key: "anciennete", label: "Anc." },
+  { key: "tuteur", label: "Tuteur" },
   { key: "infos", label: "Infos" },
 ];
 
@@ -405,7 +400,7 @@ function sortedPe(): Pe[] {
     if (byNom !== 0) {
       return byNom;
     }
-    return comparePe(a, b, "prenom");
+    return 0;
   });
 }
 
@@ -451,8 +446,7 @@ function renderPe(): void {
     PE_COLUMNS.forEach(({ key }) => {
       const td = document.createElement("td");
       if (key === "nom") {
-        const fullName = [p.nom, p.prenom].filter(Boolean).join(" ");
-        td.innerHTML = peLink(p, fullName);
+        td.innerHTML = [p.nom, p.prenom].filter(Boolean).join(" ");
       } else if (key === "mail") {
         const mail = p.mail ?? "";
         td.innerHTML = mail ? `<a href="mailto:${escapeHtml(mail)}">${text(mail)}</a>` : "";
