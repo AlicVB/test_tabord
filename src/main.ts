@@ -377,8 +377,7 @@ type PeSortKey =
   | "infos";
 
 const PE_COLUMNS: { key: PeSortKey; label: string }[] = [
-  { key: "nom", label: "Nom" },
-  { key: "prenom", label: "Prénom" },
+  { key: "nom", label: "Nom prénom" },
   { key: "mail", label: "Mail" },
   { key: "statut", label: "Statut" },
   { key: "anciennete", label: "Ancienneté" },
@@ -448,10 +447,31 @@ function renderPe(): void {
   const tbody = document.createElement("tbody");
   sortedPe().forEach((p) => {
     const tr = document.createElement("tr");
+    tr.tabIndex = 0;
     PE_COLUMNS.forEach(({ key }) => {
       const td = document.createElement("td");
-      td.innerHTML = key === "nom" ? peLink(p, p.nom ?? "") : text(p[key]);
+      if (key === "nom") {
+        const fullName = [p.nom, p.prenom].filter(Boolean).join(" ");
+        td.innerHTML = peLink(p, fullName);
+      } else if (key === "mail") {
+        const mail = p.mail ?? "";
+        td.innerHTML = mail ? `<a href="mailto:${escapeHtml(mail)}">${text(mail)}</a>` : "";
+      } else {
+        td.innerHTML = text(p[key]);
+      }
       tr.appendChild(td);
+    });
+    tr.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement).closest("a[href^='mailto:']")) {
+        return;
+      }
+      showPeModal(p);
+    });
+    tr.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showPeModal(p);
+      }
     });
     tbody.appendChild(tr);
   });

@@ -679,6 +679,16 @@ a.pe-link:hover {
 .pe-table th.sorted {
   color: var(--primary);
 }
+.pe-table tbody tr {
+  cursor: pointer;
+}
+.pe-table tbody tr:hover {
+  background: rgba(47, 111, 237, 0.08);
+}
+.pe-table tbody tr:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
 .pe-sort-indicator {
   font-size: 0.75em;
 }
