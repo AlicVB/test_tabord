@@ -841,3 +841,33 @@ a.pe-link:hover {
 .download-item span {
   font-size: 0.95rem;
 }
+
+/* Liens discrets : texte courant + petite icône de type, révélés au survol */
+a.inline-link {
+  color: inherit;
+  text-decoration: none;
+}
+a.inline-link::after {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-left: 0.2em;
+  background-color: currentColor;
+  -webkit-mask: var(--link-icon) no-repeat center / contain;
+  mask: var(--link-icon) no-repeat center / contain;
+}
+a.link-mail {
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='3.5' width='13' height='9' rx='1' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M2.5 4.5 8 9l5.5-4.5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+a.link-tel {
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1.8c.6 0 1.1.4 1.3 1l.7 1.9c.2.5 0 1.1-.4 1.4l-.9.7a9 9 0 0 0 3.5 3.5l.7-.9c.3-.4.9-.6 1.4-.4l1.9.7c.6.2 1 .7 1 1.3v1.7c0 .8-.7 1.5-1.5 1.4C6.2 13.7 2.3 9.8 1.9 4.3c-.1-.8.6-1.5 1.4-1.5H4z' fill='black'/%3E%3C/svg%3E");
+}
+a.link-pe {
+  --link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.8' r='2.8' fill='black'/%3E%3Cpath d='M2.2 13.6c.4-2.8 2.9-4.2 5.8-4.2s5.4 1.4 5.8 4.2z' fill='black'/%3E%3C/svg%3E");
+}
+a.inline-link:hover,
+a.inline-link:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+}

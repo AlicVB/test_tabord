@@ -159,7 +159,7 @@ function format_tel(value: string | null): string {
   let rep = "";
   tt.forEach((val) => {
     let v = val.replaceAll(" ", ".");
-    rep += "<a href=\"tel:" + v + "\">" + v + "</a>";
+    rep += "<a class=\"inline-link link-tel\" href=\"tel:" + v + "\">" + v + "</a>";
   });
   return rep;
 }
@@ -194,7 +194,7 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
       ecole.nb_classes === null || ecole.nb_classes === "" ? String(classes.length) : ecole.nb_classes;
     const dirPe = findPeByDir(ecole.dir);
     const dirHtml = dirPe ? peLink(dirPe, ecole.dir ?? "") : text(ecole.dir);
-    const rne_link = ecole.rne === null  || ecole.rne === "" ? "" : "<a href=\"mailto:ce." + text(ecole.rne) + "@ac-lyon.fr\">" + text(ecole.rne) + "</a>";
+    const rne_link = ecole.rne === null  || ecole.rne === "" ? "" : "<a class=\"inline-link link-mail\" href=\"mailto:ce." + text(ecole.rne) + "@ac-lyon.fr\">" + text(ecole.rne) + "</a>";
     const values: (string | null)[] = [
       name,
       ecole.ref_,
@@ -337,7 +337,7 @@ function showPeModal(pe: Pe): void {
   console.log(fields);
   let fieldsHtml = "";
   if (pe.mail) {
-    fieldsHtml += `<dt>Mail</dt><dd><a href="mailto:${text(pe.mail)}">${text(pe.mail)}</a></dd>`;
+    fieldsHtml += `<dt>Mail</dt><dd><a class="inline-link link-mail" href="mailto:${text(pe.mail)}">${text(pe.mail)}</a></dd>`;
   }
   fields.forEach(([label, value]) => {
     if (value) {
@@ -513,7 +513,7 @@ function renderPe(): void {
         td.innerHTML = [p.nom, p.prenom].filter(Boolean).join(" ");
       } else if (key === "mail") {
         const mail = p.mail ?? "";
-        td.innerHTML = mail ? `<a href="mailto:${escapeHtml(mail)}">${text(mail)}</a>` : "";
+        td.innerHTML = mail ? `<a class="inline-link link-mail" href="mailto:${escapeHtml(mail)}">${text(mail)}</a>` : "";
       } else {
         td.innerHTML = text(p[key]);
       }
@@ -597,7 +597,7 @@ function findPeByDir(dir: string | null): Pe | null {
 
 function peLink(pe: Pe, label: string, className = ""): string {
   const cls = className ? `pe-link ${className}` : "pe-link";
-  return `<a href="#" class="${cls}" data-pe-id="${pe.id}">${text(label)}</a>`;
+  return `<a href="#" class="${cls} inline-link link-pe" data-pe-id="${pe.id}">${text(label)}</a>`;
 }
 
 function groupByEcole(classes: Classe[]): Map<number, Classe[]> {  const classesByEcole = new Map<number, Classe[]>();
