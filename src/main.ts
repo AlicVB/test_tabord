@@ -284,6 +284,10 @@ function renderSchools(ecoles: Ecole[], classesByEcole: Map<number, Classe[]>): 
         });
     });
     ficheBtn.append(ficheBtni);
+    const ficheBtnCSVAll = document.createElement("img");
+    ficheBtnCSVAll.title = "Télécharger la liste des enseignants de l'école"
+    ficheBtnCSVAll.src = "src/assets/csv.svg"
+    ficheBtn.append(ficheBtnCSVAll);
     const ficheBtnMailAll = document.createElement("a");
     ficheBtnMailAll.href = "mailto:ce." + ecole.rne + "ac-lyon.fr?cc=" + ecole.liste_mails;
     ficheBtnMailAll.title = "Envoyer un mail à tous les enseignants de l'école"

@@ -8,21 +8,27 @@
   <script type="module" src="/src/main.ts" defer></script>
 </head>
 <body>
+  <div class="hidden" id="image-a-charger-dynamiquement-par-js">
+    <img class="hidden" src="src/assets/application-pdf.svg"/>
+    <img class="hidden" src="src/assets/mail-copy.svg"/>
+    <img class="hidden" src="src/assets/mail.svg"/>
+  </div>
   <header id="app-header" class="hidden">
     <div class="header-actions">
       <img id="settings-btn" title="Accéder aux paramètres" src="src/assets/system-run.svg"/>
+      <img id="download-btn" title="Télécharger des documents" src="src/assets/download.svg" />
       <img id="pdf-all-btn" title="Créer toutes les fiches écoles" src="src/assets/pdf_2.svg" />
+      <img id="pe-all-btn" title="Télécharger la liste de tous les enseignants" src="src/assets/csv.svg" />
+      <img id="ecole-all-btn" title="Télécharger la liste des écoles" src="src/assets/csv.svg" />
+      <img id="pe-search-btn" title="Rechercher un enseignant" src="src/assets/pe-search.svg" />
     </div>
     <div class="titles">
       <h1 id="title-ecole">Écoles</h1>
       <h1 id="title-pe">Enseignants</h1>
-    </div>    
+    </div>
     <div class="header-actions">
       <span id="last-fetch" class="last-fetch hidden"></span>
       <img id="reload-btn" title="Recharger les données" src="src/assets/view-refresh.svg" />
-      <img class="hidden" src="src/assets/application-pdf.svg"/>
-      <img class="hidden" src="src/assets/mail-copy.svg"/>
-      <img class="hidden" src="src/assets/mail.svg"/>
     </div>
   </header>
 
