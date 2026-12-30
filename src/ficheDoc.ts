@@ -38,6 +38,12 @@ export interface Ecole {
   horaire_am: string | null;
   recreations: string | null;
   liste_mails: string | null;
+  /** Champs bruts éditables (les champs ci-dessus d'affichage sont
+   *  pour certains des formules GRIST, en lecture seule). */
+  directeur: number | null;
+  college_raw: string | null;
+  jours_decharge_raw: string | null;
+  effectif: number | null;
 }
 
 export interface Classe {
@@ -58,6 +64,14 @@ export interface Classe {
   complement_1_mail: string | null;
   infos: string | null;
   mails: string | null;
+  /** Champs bruts éditables (références T_PE = rowId, ChoiceList = "L,M"). */
+  niveaux: string | null;
+  titulaire2: number | null;
+  titulaire_jours_raw: string | null;
+  complement1: number | null;
+  complement1_jours_raw: string | null;
+  complement2: number | null;
+  complement2_jours_raw: string | null;
 }
 
 export interface Pe {
@@ -72,6 +86,9 @@ export interface Pe {
   tuteur: string | null;
   postes: string | null;
   ecoles: string | null;
+  /** Champs bruts éditables (jours_travailles d'affichage est une formule). */
+  tel_perso: string | null;
+  jours_travailles_raw: string | null;
 }
 
 /**

@@ -52,6 +52,12 @@ pub struct Ecole {
     pub horaire_am: Option<String>,
     pub recreations: Option<String>,
     pub liste_mails: Option<String>,
+    /// Champs bruts éditables (les champs d'affichage dir, tel_dir,
+    /// jours_decharge, college sont des formules GRIST en lecture seule).
+    pub directeur: Option<i64>,
+    pub college_raw: Option<String>,
+    pub jours_decharge_raw: Option<String>,
+    pub effectif: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -73,6 +79,16 @@ pub struct Classe {
     pub complement_1_mail: Option<String>,
     pub infos: Option<String>,
     pub mails: Option<String>,
+    /// Champs bruts éditables : les noms, mails, niveau et jours affichés
+    /// sont des formules GRIST ; l'édition passe par les références T_PE
+    /// (rowId) et les ChoiceList brutes ("L,M").
+    pub niveaux: Option<String>,
+    pub titulaire2: Option<i64>,
+    pub titulaire_jours_raw: Option<String>,
+    pub complement_1: Option<i64>,
+    pub complement_1_jours_raw: Option<String>,
+    pub complement_2: Option<i64>,
+    pub complement_2_jours_raw: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -88,6 +104,10 @@ pub struct Pe {
     pub tuteur: Option<String>,
     pub postes: Option<String>,
     pub ecoles: Option<String>,
+    /// Champs bruts éditables (jours_travailles d'affichage est la formule
+    /// jours_travail_2 ; l'édition passe par la ChoiceList Jours_travailles).
+    pub tel_perso: Option<String>,
+    pub jours_travailles_raw: Option<String>,
 }
 
 /// Convertit une valeur JSON Grist en String (null/vide -> None,
@@ -227,6 +247,10 @@ pub async fn fetch_ecoles(
             horaire_am: field_string(&record.fields, "Horaires_am"),
             recreations: field_string(&record.fields, "recreations"),
             liste_mails: field_string(&record.fields, "Liste_mails"),
+            directeur: field_i64(&record.fields, "Directeur"),
+            college_raw: field_string(&record.fields, "College"),
+            jours_decharge_raw: field_string(&record.fields, "Jours_decharge"),
+            effectif: field_i64(&record.fields, "Effectif"),
         })
         .collect())
 }
@@ -257,6 +281,13 @@ fn classe_from_record(record: GristRecord) -> Classe {
         complement_1_mail: field_string(&record.fields, "Complement_1_Mail"),
         infos: field_string(&record.fields, "Infos"),
         mails: field_string(&record.fields, "Mails"),
+        niveaux: field_string(&record.fields, "Niveaux"),
+        titulaire2: field_i64(&record.fields, "Titulaire2"),
+        titulaire_jours_raw: field_string(&record.fields, "Titulaire_jours"),
+        complement_1: field_i64(&record.fields, "Complement_1"),
+        complement_1_jours_raw: field_string(&record.fields, "Complement_1_jours"),
+        complement_2: field_i64(&record.fields, "Complement_2"),
+        complement_2_jours_raw: field_string(&record.fields, "Complement_2_jours"),
     }
 }
 
@@ -296,6 +327,8 @@ pub async fn fetch_pe(client: &Client, api_key: &str, doc_id: &str) -> Result<Ve
             tuteur: field_string(&record.fields, "Tuteur"),
             postes: field_string(&record.fields, "Postes"),
             ecoles: field_string(&record.fields, "Ecoles"),
+            tel_perso: field_string(&record.fields, "Tel_Perso"),
+            jours_travailles_raw: field_string(&record.fields, "Jours_travailles"),
         })
         .collect())
 }
@@ -426,8 +459,9 @@ pub async fn update_record_fields(
     check_write_status(response.status(), table_id)
 }
 
-/// Crée un enregistrement et retourne son rowId. Pour une colonne
-/// référence (ex. Ecole), la valeur attendue est le rowId cible.
+/// Crée un enregistrement et retourne son rowId. Pour une colonne référence
+/// (Reference), la valeur attendue est le rowId cible ; pour une liste de
+/// références (RefList, ex. Ecole de T_classes), un tableau de rowIds.
 pub async fn create_record(
     client: &Client,
     api_key: &str,

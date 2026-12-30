@@ -12,6 +12,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { escapeHtml, hide, showError } from "./dom";
 import type { EditFieldDef } from "./editFields";
+import { allPe } from "./peIndex";
 
 export interface RecordEditContext {
   /** Table Grist cible ("T_ecoles", "T_classes", "T_PE"). */
@@ -28,20 +29,106 @@ export interface RecordEditContext {
   onSaved: () => void;
 }
 
-/** Valeur distante normalisée (même sémantique que as_string côté Rust). */
-function normalizeValue(value: unknown): string {
+/** Valeur distante normalisée (même sémantique que as_string côté Rust).
+ *  Une référence vide peut arriver sous la forme 0 dans GRIST : traitée comme vide. */
+function normalizeValue(value: unknown, peRef = false): string {
   if (value === null || value === undefined) {
     return "";
   }
-  return String(value).trim();
+  const text = String(value).trim();
+  return peRef && text === "0" ? "" : text;
 }
 
-/** Convertit la saisie d'un champ en valeur JSON pour Grist. */
+/** Convertit la saisie d'un champ en valeur JSON pour Grist.
+ *  Un champ vide devient null (efface la valeur, y compris une référence). */
 function toGristValue(raw: string, def: EditFieldDef): unknown {
-  if (def.type === "number") {
+  if (def.type === "number" || def.type === "peRef") {
     return raw === "" ? null : Number(raw);
   }
   return raw;
+}
+
+/** Options du menu d'enseignants (référence vers T_PE) : "Prénom Nom". */
+function peRefOptions(current: string): { value: string; label: string }[] {
+  const options = allPe().map((p) => ({
+    value: String(p.id),
+    label: [p.prenom, p.nom].filter(Boolean).join(" "),
+  }));
+  if (current !== "" && !options.some((option) => option.value === current)) {
+    options.push({ value: current, label: `enseignant ${current}` });
+  }
+  return options;
+}
+
+/** Valeur initiale d'un champ pour le formulaire, réordonnée selon les
+ *  choix déclarés (une ChoiceList GRIST peut renvoyer les valeurs
+ *  dans un ordre différent de celui des cases à cocher). */
+function initialBaseValue(def: EditFieldDef, base: Record<string, string>): string {
+  const value = base[def.key] ?? "";
+  if (def.type === "choices" && value !== "") {
+    const known = new Set(def.choices ?? []);
+    const tokens = value.split(",").map((t) => t.trim()).filter(Boolean);
+    const ordered = (def.choices ?? []).filter((choice) => tokens.includes(choice));
+    const extras = tokens.filter((token) => !known.has(token));
+    return [...ordered, ...extras].join(",");
+  }
+  return value;
+}
+
+/** HTML d'un champ du formulaire selon son type. */
+function fieldInputHtml(def: EditFieldDef, value: string): string {
+  if (def.type === "textarea") {
+    return `<textarea name="${def.key}" rows="3">${escapeHtml(value)}</textarea>`;
+  }
+  if (def.type === "number") {
+    return `<input name="${def.key}" type="number" step="any" value="${escapeHtml(value)}" />`;
+  }
+  if (def.type === "select") {
+    const options = [
+      `<option value=""></option>`,
+      ...(def.choices ?? []).map(
+        (choice) =>
+          `<option value="${escapeHtml(choice)}"${choice === value ? " selected" : ""}>${escapeHtml(choice)}</option>`,
+      ),
+    ].join("");
+    return `<select name="${def.key}">${options}</select>`;
+  }
+  if (def.type === "peRef") {
+    const options = [
+      `<option value=""></option>`,
+      ...peRefOptions(value).map(
+        (option) =>
+          `<option value="${option.value}"${option.value === value ? " selected" : ""}>${escapeHtml(option.label)}</option>`,
+      ),
+    ].join("");
+    return `<select name="${def.key}">${options}</select>`;
+  }
+  if (def.type === "choices") {
+    const selected = value.split(",").map((t) => t.trim());
+    const boxes = (def.choices ?? [])
+      .map((choice) => {
+        const checked = selected.includes(choice) ? " checked" : "";
+        return `<label class="edit-choice"><input type="checkbox" name="${def.key}" value="${escapeHtml(choice)}"${checked}/>${escapeHtml(choice)}</label>`;
+      })
+      .join("");
+    return `<div class="edit-choices" data-field="${def.key}">${boxes}</div>`;
+  }
+  return `<input name="${def.key}" type="text" value="${escapeHtml(value)}" />`;
+}
+
+/** Lit la valeur saisie d'un champ dans le formulaire (cases à cocher
+ *  -> valeurs cochées jointes par des virgules, format ChoiceList GRIST). */
+function readFieldValue(form: HTMLFormElement, def: EditFieldDef): string {
+  if (def.type === "choices") {
+    const checked = form.querySelectorAll<HTMLInputElement>(
+      `.edit-choices[data-field="${def.key}"] input:checked`,
+    );
+    return Array.from(checked)
+      .map((box) => box.value)
+      .join(",");
+  }
+  const element = form.elements.namedItem(def.key) as HTMLInputElement | HTMLTextAreaElement | null;
+  return element ? element.value.trim() : "";
 }
 
 function closeEditModal(): void {
@@ -55,12 +142,9 @@ function openRecordEdit(ctx: RecordEditContext): void {
   overlay.id = "edit-overlay";
   const inputsHtml = ctx.fields
     .map((def) => {
-      const value = escapeHtml(ctx.base[def.key] ?? "");
-      const input =
-        def.type === "textarea"
-          ? `<textarea name="${def.key}" rows="3">${value}</textarea>`
-          : `<input name="${def.key}" type="${def.type === "number" ? "number" : "text"}" value="${value}" />`;
-      return `<label class="edit-field"><span>${escapeHtml(def.label)}</span>${input}</label>`;
+      const value = initialBaseValue(def, ctx.base);
+      const hint = def.hint ? `<span class="edit-hint">${escapeHtml(def.hint)}</span>` : "";
+      return `<label class="edit-field"><span>${escapeHtml(def.label)}</span>${fieldInputHtml(def, value)}${hint}</label>`;
     })
     .join("");
   overlay.innerHTML = `
@@ -102,11 +186,7 @@ function openRecordEdit(ctx: RecordEditContext): void {
     hide(errorBox);
     const values = new Map<string, string>();
     ctx.fields.forEach((def) => {
-      const input = form.elements.namedItem(def.key) as
-        | HTMLInputElement
-        | HTMLTextAreaElement
-        | null;
-      values.set(def.key, input ? input.value.trim() : "");
+      values.set(def.key, readFieldValue(form, def));
     });
 
     saveBtn.disabled = true;
@@ -139,8 +219,23 @@ function openRecordEdit(ctx: RecordEditContext): void {
         );
         return;
       }
+      // Comparaison insensible à l'ordre pour les listes de choix.
+      const normalizedBase = (def: EditFieldDef): string => {
+        const value = initialBaseValue(def, ctx.base);
+        if (def.type === "choices") {
+          return value.split(",").map((t) => t.trim()).filter(Boolean).sort().join(",");
+        }
+        return value;
+      };
+      const normalizedRemote = (def: EditFieldDef): string => {
+        const value = normalizeValue(remote[def.grist], def.type === "peRef");
+        if (def.type === "choices") {
+          return value.split(",").map((t) => t.trim()).filter(Boolean).sort().join(",");
+        }
+        return value;
+      };
       const conflicts = ctx.fields
-        .filter((def) => normalizeValue(remote[def.grist]) !== (ctx.base[def.key] ?? ""))
+        .filter((def) => normalizedRemote(def) !== normalizedBase(def))
         .map((def) => def.label);
       if (conflicts.length > 0) {
         showError(
@@ -156,7 +251,7 @@ function openRecordEdit(ctx: RecordEditContext): void {
       const fields: Record<string, unknown> = {};
       ctx.fields.forEach((def) => {
         const raw = values.get(def.key) ?? "";
-        if (raw !== (ctx.base[def.key] ?? "")) {
+        if (raw !== initialBaseValue(def, ctx.base)) {
           fields[def.grist] = toGristValue(raw, def);
         }
       });

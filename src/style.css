@@ -622,6 +622,7 @@ a.inline-link:focus-visible {
   grid-column: 1 / -1;
 }
 .edit-field input,
+.edit-field select,
 .edit-field textarea {
   font-size: 0.95rem;
   color: var(--text);
@@ -632,9 +633,32 @@ a.inline-link:focus-visible {
   font-family: inherit;
 }
 .edit-field input:focus,
+.edit-field select:focus,
 .edit-field textarea:focus {
   outline: 2px solid var(--primary);
   outline-offset: -1px;
+}
+.edit-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  padding: 0.2rem 0;
+}
+.edit-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.edit-choice input {
+  margin: 0;
+}
+.edit-hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-style: italic;
 }
 .edit-actions {
   grid-column: 1 / -1;
