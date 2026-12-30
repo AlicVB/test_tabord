@@ -844,10 +844,10 @@ a.pe-link:hover {
 
 /* Liens discrets : texte courant + petite icône de type, révélés au survol */
 a.inline-link {
-  color: inherit;
+  color: #293b81;
   text-decoration: none;
 }
-a.inline-link::after {
+a.inline-link::before {
   content: "";
   display: inline-block;
   width: 0.75em;
