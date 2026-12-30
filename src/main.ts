@@ -367,7 +367,9 @@ function showPeModal(pe: Pe): void {
 document.addEventListener(
   "click",
   (event) => {
-    const link = (event.target as HTMLElement).closest('a[href^="mailto:"]');
+    const link = (event.target as HTMLElement).closest(
+      'a[href^="mailto:"], a[href^="tel:"]',
+    );
     if (!link) {
       return;
     }
@@ -378,7 +380,7 @@ document.addEventListener(
       return;
     }
     void openUrl(href).catch((error) => {
-      showError(schoolsError, `Impossible d'ouvrir le client mail : ${String(error)}`);
+      showError(schoolsError, `Impossible d'ouvrir le lien ${href.split(":")[0]} : ${String(error)}`);
     });
   },
   true,
