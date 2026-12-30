@@ -1,3 +1,9 @@
+/**
+ * Mesure de texte avec les vraies polices Roboto embarquées (via fontkit),
+ * pour calculer précisément les hauteurs de cartes et largeurs de colonnes
+ * des fiches PDF (pdfmake ne mesure pas avant le rendu).
+ */
+
 import { create } from "fontkit";
 import type { Font } from "fontkit";
 import vfsFonts from "pdfmake/build/vfs_fonts";
@@ -24,15 +30,22 @@ function getFont(bold: boolean, italics: boolean): Font {
   return bold ? medium! : italics ? italic! : regular!;
 }
 
+/** Hauteur d'une ligne de texte pour cette police et cette taille. */
 function lineHeight(font: Font, fontSize: number): number {
   return ((font.ascent - font.descent + font.lineGap) / font.unitsPerEm) * fontSize;
 }
 
+/** Largeur d'une ligne de texte, en points PDF. */
 export function measureTextWidth(text: string, fontSize: number, bold = false): number {
   const font = getFont(bold, false);
   return (font.layout(text).advanceWidth / font.unitsPerEm) * fontSize;
 }
 
+/**
+ * Nombre de lignes après retour à la ligne automatique dans `maxWidth` :
+ * découpage par mots, et par caractères pour un mot plus large que la ligne.
+ * (Simplification : pas de césure, largeur des espaces en fin de ligne non réinitialisée.)
+ */
 function wrapLineCount(text: string, maxWidth: number, font: Font, fontSize: number): number {
   if (!text) return 1;
   const widthOf = (s: string) => (font.layout(s).advanceWidth / font.unitsPerEm) * fontSize;
@@ -81,6 +94,7 @@ function wrapLineCount(text: string, maxWidth: number, font: Font, fontSize: num
   return lines;
 }
 
+/** Hauteur totale d'un texte (multi-lignes via \n) une fois replié dans `width`. */
 export function measureTextHeight(
   text: string,
   width: number,

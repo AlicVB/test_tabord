@@ -1,3 +1,10 @@
+/**
+ * Fenêtre de recherche d'un enseignant (bouton loupe du header) :
+ * - champ de recherche sur nom, prénom et mail, insensible à la casse et aux accents
+ * - suggestions façon complétion d'éditeur (flèches ↑/↓, Entrée, Échap, surlignage)
+ * - un seul résultat : ouverture directe de la fiche ; plusieurs : liste à choisir
+ */
+
 import type { Pe } from "./ficheDoc";
 
 function escapeHtml(value: string): string {
@@ -8,6 +15,11 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * Normalise une chaîne (minuscules, accents retirés) en gardant la
+ * correspondance vers les indices de la chaîne d'origine, pour pouvoir
+ * surligner la partie correspondante sans décalage.
+ */
 function normalizeWithMap(value: string): { norm: string; map: number[] } {
   const chars: string[] = [];
   const map: number[] = [];
@@ -23,6 +35,7 @@ function normalizeWithMap(value: string): { norm: string; map: number[] } {
   return { norm: chars.join(""), map };
 }
 
+/** Échappe le texte en surlignant (``<mark>``) la partie correspondant à la requête. */
 function highlight(display: string, query: string): string {
   if (!query) {
     return escapeHtml(display);
@@ -50,6 +63,7 @@ interface Match {
   score: number;
 }
 
+/** « Prénom Nom » tel qu'affiché dans les suggestions. */
 function fullName(pe: Pe): string {
   return [pe.prenom, pe.nom]
     .filter(Boolean)
@@ -57,6 +71,11 @@ function fullName(pe: Pe): string {
     .join(" ");
 }
 
+/**
+ * Recherche les enseignants correspondant à la requête (sous-chaque du nom
+ * ou du mail). Les résultats sont triés par pertinence : préfixe du nom,
+ * puis préfixe du mail, puis inclusion.
+ */
 function searchPe(peList: Pe[], query: string): Match[] {
   const q = normalizeWithMap(query.trim()).norm;
   if (!q) {
@@ -86,6 +105,11 @@ function searchPe(peList: Pe[], query: string): Match[] {
   return matches;
 }
 
+/**
+ * Ouvre la fenêtre de recherche (une seule à la fois).
+ * `peList` : enseignants dans lesquels chercher ; `showFiche` : callback
+ * appelé à la sélection d'un résultat (ouverture de la fiche modale).
+ */
 export function openPeSearch(peList: Pe[], showFiche: (pe: Pe) => void): void {
   document.getElementById("pe-search-overlay")?.remove();
 

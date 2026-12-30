@@ -74,6 +74,14 @@ export interface Pe {
   ecoles: string | null;
 }
 
+/**
+ * Construction du document PDF d'une fiche école (pdfmake).
+ * La fiche est composée d'un bandeau d'en-tête (SVG dégradé avec pastilles),
+ * de quatre cartes colorées (École, Horaires, Direction, Mairie) positionnées
+ * en absolu, et du tableau des classes. Les hauteurs/largeurs sont calculées
+ * avec les vraies polices via textMeasure.ts.
+ */
+
 const MM = 72 / 25.4;
 const PAGE_W = 595.28;
 const MARGIN = 10 * MM;
@@ -98,6 +106,7 @@ const CARD_STYLES = {
 
 const BODY_FS = 8.5;
 
+/** Rectangle arrondi SVG (utilisé pour le fond des cartes et des pastilles). */
 function roundedRectSvg(
   x: number,
   y: number,
@@ -111,6 +120,11 @@ function roundedRectSvg(
   )}" rx="${rx}" fill="${fill}"/>`;
 }
 
+/**
+ * Bandeau d'en-tête : dégradé de bandes grises verticales découpé en
+ * rectangle arrondi, plus les pastilles blanches (tél, RNE, classes)
+ * dont les positions sont calculées par buildHeader.
+ */
 function headerSvg(w: number, h: number, pills: { x: number; y: number; w: number; h: number }[]): string {
   const pillsSvg = pills
     .map((p) => roundedRectSvg(p.x, p.y, p.w, p.h, p.h / 2, "#ffffff"))
@@ -127,10 +141,12 @@ function headerSvg(w: number, h: number, pills: { x: number; y: number; w: numbe
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><clipPath id="h"><rect width="${w}" height="${h}" rx="${3 * MM}"/></clipPath></defs><g clip-path="url(#h)">${bandsSvg}</g>${pillsSvg}</svg>`;
 }
 
+/** Fond d'une carte colorée (rectangle arrondi plein). */
 function cardSvg(w: number, h: number, color: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${roundedRectSvg(0, 0, w, h, 2.5 * MM, color)}</svg>`;
 }
 
+/** Segments de texte pour une liste de téléphones cliquables (liens tel:). */
 function telSegments(value: string | null, bold = false): ContentText[] {
   if (!value) return [];
   const segments: ContentText[] = [];
@@ -150,6 +166,7 @@ function telSegments(value: string | null, bold = false): ContentText[] {
   return segments;
 }
 
+/** Segment de texte pour un mail cliquable (lien mailto:), ou null. */
 function mailSegment(value: string | null): ContentText | null {
   if (!value) return null;
   return { text: value, link: `mailto:${value}`, color: COLORS.link };
@@ -167,12 +184,18 @@ interface CardSpec {
   rows: CardRow[];
 }
 
+/** Hauteur d'une ligne de carte : max(label, valeur) + marge verticale. */
 function rowHeight(row: CardRow, labelWidth: number, valueWidth: number): number {
   const labelH = measureTextHeight(row.label, labelWidth, BODY_FS);
   const valueH = measureTextHeight(row.plainText, valueWidth, BODY_FS);
   return Math.max(labelH, valueH) + 0.7 * MM;
 }
 
+/**
+ * Bandeau d'en-tête : calcule les positions du nom de l'école, des pastilles
+ * (téléphone, RNE, nombre de classes) et de la date, puis retourne le SVG
+ * de fond et les textes positionnés en absolu.
+ */
 function buildHeader(ecole: Ecole, classes: Classe[]): {
   svgs: Column[];
   texts: Column[];
@@ -264,10 +287,15 @@ function buildHeader(ecole: Ecole, classes: Classe[]): {
   return { svgs: [svg], texts, height: headerH };
 }
 
+/** Largeur de la plus large ligne d'un texte multi-lignes. */
 function measureWidestLine(text: string, fontSize: number, bold = false): number {
   return Math.max(...text.split("\n").map((l) => measureTextWidth(l, fontSize, bold)));
 }
 
+/**
+ * Construit une carte : fond SVG coloré, titre, puis lignes
+ * label / valeur sur deux colonnes (hauteurs calculées par rowHeight).
+ */
 function buildCard(
   spec: CardSpec,
   x: number,
@@ -334,6 +362,11 @@ export interface FicheParts {
   table: Content;
 }
 
+/**
+ * Assemble tous les éléments d'une fiche : en-tête, les 4 cartes en grille
+ * 2×2 (hauteurs alignées par ligne), et le tableau des classes (niveau,
+ * effectif, titulaire + complément, infos).
+ */
 export function buildFicheParts(ecole: Ecole, classes: Classe[]): FicheParts {
   const header = buildHeader(ecole, classes);
 
@@ -491,6 +524,7 @@ const BASE_DOC = {
   defaultStyle: { font: "Roboto", fontSize: 9, color: COLORS.text },
 };
 
+/** Définition du document PDF pour une seule école. */
 export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocumentDefinitions {
   const parts = buildFicheParts(ecole, classes);
   const nom =
@@ -503,6 +537,7 @@ export function buildFicheDocDefinition(ecole: Ecole, classes: Classe[]): TDocum
   };
 }
 
+/** Définition du document PDF regroupant toutes les écoles (une page par fiche). */
 export function buildAllFichesDocDefinition(
   ecoles: Ecole[],
   classesByEcole: Map<number, Classe[]>,

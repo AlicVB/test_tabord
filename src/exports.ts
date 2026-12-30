@@ -1,10 +1,23 @@
+/**
+ * Exports CSV du menu « téléchargements » :
+ * - liste de tous les enseignants (tous les champs de T_PE)
+ * - liste de toutes les écoles (colonnes du tableau + commune et collège)
+ * - enseignants d'une école avec leur affectation et les infos PE correspondantes
+ */
+
 import type { Classe, Ecole, Pe } from "./ficheDoc";
 import { buildCsv, openCsv } from "./csv";
 
+/** Mail normalisé pour rapprocher un enseignant d'une affectation de classe. */
 function normalizeMail(mail: string): string {
   return mail.trim().toLowerCase();
 }
 
+/**
+ * CSV des enseignants d'une école : une ligne par affectation (titulaire ou
+ * complément d'une classe), sans dédoublonnage. Colonnes Statut/Ancienneté/
+ * Tuteur/Infos PE remplies depuis T_PE via correspondance du mail.
+ */
 export async function openEcoleCsv(ecole: Ecole, classes: Classe[], pe: Pe[]): Promise<void> {
   const peByMail = new Map<string, Pe>();
   for (const p of pe) {
@@ -73,6 +86,7 @@ export async function openEcoleCsv(ecole: Ecole, classes: Classe[], pe: Pe[]): P
   await openCsv(`enseignants_${base}.csv`, csv);
 }
 
+/** CSV de tous les enseignants, avec tous les champs de la table T_PE. */
 export async function openAllPeCsv(pe: Pe[]): Promise<void> {
   const rows = pe.map((p) => [
     p.id,
@@ -94,6 +108,7 @@ export async function openAllPeCsv(pe: Pe[]): Promise<void> {
   await openCsv("liste_enseignants.csv", csv);
 }
 
+/** CSV de toutes les écoles : commune en première colonne, collège en dernière. */
 export async function openAllEcolesCsv(ecoles: Ecole[]): Promise<void> {
   const rows = ecoles.map((e) => [
     e.commune,

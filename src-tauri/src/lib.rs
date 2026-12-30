@@ -11,6 +11,8 @@ const NIVEAUX: [&str; 10] = [
     "PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "ULIS", "UEMA",
 ];
 
+/// Ordre d'affichage d'un niveau (PS, MS, GS, CP, …) ; les niveaux
+/// inconnus passent après tous les connus.
 fn rang(niveau: &str) -> usize {
     NIVEAUX
         .iter()
@@ -18,6 +20,8 @@ fn rang(niveau: &str) -> usize {
         .unwrap_or(NIVEAUX.len()) // niveau inconnu -> après tous les connus
 }
 
+/// Clé de tri des classes : liste des niveaux de la classe
+/// (« CP-CE1 » -> [(rang CP, "CP"), (rang CE1, "CE1")]).
 fn cle_niveau(classe: &grist::Classe) -> Vec<(usize, String)> {
     match &classe.niveau {
         Some(n) => n
@@ -28,6 +32,8 @@ fn cle_niveau(classe: &grist::Classe) -> Vec<(usize, String)> {
     }
 }
 
+/// Charge la configuration (clé API + ID document) ou retourne une erreur
+/// claire si elle n'a pas encore été enregistrée.
 fn require_config(app: &AppHandle) -> Result<Config, String> {
     config::load_config(app)?.ok_or_else(|| {
         "Aucune configuration enregistrée. Renseignez la clé API et l'ID du document.".to_string()
@@ -87,6 +93,8 @@ async fn get_pe(app: AppHandle) -> Result<Vec<grist::Pe>, String> {
     Ok(pe)
 }
 
+/// Écrit un fichier temporaire (PDF ou CSV) décodé depuis du base64,
+/// puis retourne son chemin ; le nom est assaini et l'extension contrôlée.
 #[tauri::command]
 fn write_temp_file(file_name: String, data_base64: String) -> Result<String, String> {
     use base64::Engine;

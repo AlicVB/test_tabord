@@ -3,6 +3,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
+/** Client d'accès à l'API Grist : télécharge les tables et les mappe
+ * vers les structures Ecole/Classe/Pe (champs Grist -> champs Rust).
+ * Les noms de colonnes Grist sont parfois irréguliers (majuscules, fautes
+ * d'origine) : ils sont listés tels quels dans les mappings ci-dessous. */
+
 const GRIST_BASE: &str = "https://grist.numerique.gouv.fr/api";
 
 #[derive(Deserialize)]
@@ -85,6 +90,8 @@ pub struct Pe {
     pub ecoles: Option<String>,
 }
 
+/// Convertit une valeur JSON Grist en String (null/vide -> None,
+/// nombres et booléens -> texte).
 fn as_string(value: &Value) -> Option<String> {
     match value {
         Value::Null => None,
@@ -102,10 +109,12 @@ fn as_string(value: &Value) -> Option<String> {
     }
 }
 
+/// Champ texte optionnel d'un enregistrement Grist.
 fn field_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
     fields.get(name).and_then(as_string)
 }
 
+/// Champ numérique ou référence Grist (un tableau `[rowId]` -> rowId).
 fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
     fields.get(name).and_then(|value| match value {
         Value::Number(n) => n.as_i64(),
@@ -122,6 +131,8 @@ fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
     })
 }
 
+/// Encodage percent-encoding d'une valeur de paramètre d'URL
+/// (le filtre JSON contient des caractères interdits dans une URL).
 fn url_encode(value: &str) -> String {
     let mut encoded = String::with_capacity(value.len());
     for byte in value.as_bytes() {
@@ -135,6 +146,8 @@ fn url_encode(value: &str) -> String {
     encoded
 }
 
+/// Télécharge une table Grist (avec filtre JSON optionnel) et retourne
+/// les enregistrements bruts. Erreurs explicites pour 401/403/404.
 async fn fetch_table(
     client: &Client,
     api_key: &str,
@@ -218,10 +231,13 @@ pub async fn fetch_ecoles(
         .collect())
 }
 
+/// Filtre JSON des classes d'une école : {"Ecole": [[rowId]]}
+/// (syntaxe référence de Grist, à encoder pour l'URL).
 pub fn classes_filter(ecole_id: i64) -> String {
     format!("{{\"Ecole\": [[{ecole_id}]]}}")
 }
 
+/// Mapping d'un enregistrement brut T_classes vers la structure Classe.
 fn classe_from_record(record: GristRecord) -> Classe {
     Classe {
         id: record.id,
