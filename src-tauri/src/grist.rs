@@ -52,6 +52,12 @@ pub struct Ecole {
     pub horaire_am: Option<String>,
     pub recreations: Option<String>,
     pub liste_mails: Option<String>,
+    /// Champs bruts éditables (les champs d'affichage dir, tel_dir,
+    /// jours_decharge, college sont des formules GRIST en lecture seule).
+    pub directeur: Option<i64>,
+    pub college_raw: Option<String>,
+    pub jours_decharge_raw: Option<String>,
+    pub effectif: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -73,6 +79,16 @@ pub struct Classe {
     pub complement_1_mail: Option<String>,
     pub infos: Option<String>,
     pub mails: Option<String>,
+    /// Champs bruts éditables : les noms, mails, niveau et jours affichés
+    /// sont des formules GRIST ; l'édition passe par les références T_PE
+    /// (rowId) et les ChoiceList brutes ("L,M").
+    pub niveaux: Option<String>,
+    pub titulaire2: Option<i64>,
+    pub titulaire_jours_raw: Option<String>,
+    pub complement_1: Option<i64>,
+    pub complement_1_jours_raw: Option<String>,
+    pub complement_2: Option<i64>,
+    pub complement_2_jours_raw: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -88,6 +104,10 @@ pub struct Pe {
     pub tuteur: Option<String>,
     pub postes: Option<String>,
     pub ecoles: Option<String>,
+    /// Champs bruts éditables (jours_travailles d'affichage est la formule
+    /// jours_travail_2 ; l'édition passe par la ChoiceList Jours_travailles).
+    pub tel_perso: Option<String>,
+    pub jours_travailles_raw: Option<String>,
 }
 
 /// Convertit une valeur JSON Grist en String (null/vide -> None,
@@ -129,6 +149,39 @@ fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
         },
         _ => None,
     })
+}
+
+/// Champ liste Grist (ChoiceList / RefList) : la valeur brute est un tableau
+/// dont le premier élément "L" est un préfixe de type « liste », suivi des
+/// valeurs elles-mêmes (doublons possibles) ; null si vide. Retourne les
+/// valeurs uniques jointes par des virgules (ordre conservé), ou une chaîne
+/// telle quelle si l'API renvoie directement du texte.
+fn field_list_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
+    let value = fields.get(name)?;
+    match value {
+        Value::String(_) => as_string(value),
+        Value::Array(items) => {
+            // Le préfixe "L" n'est pas une valeur : on l'ignore s'il est présent.
+            let values = match items.first() {
+                Some(Value::String(s)) if s == "L" => &items[1..],
+                _ => items,
+            };
+            let mut seen: Vec<String> = Vec::new();
+            for item in values {
+                if let Some(text) = as_string(item) {
+                    if !seen.contains(&text) {
+                        seen.push(text);
+                    }
+                }
+            }
+            if seen.is_empty() {
+                None
+            } else {
+                Some(seen.join(","))
+            }
+        }
+        _ => None,
+    }
 }
 
 /// Encodage percent-encoding d'une valeur de paramètre d'URL
@@ -227,6 +280,10 @@ pub async fn fetch_ecoles(
             horaire_am: field_string(&record.fields, "Horaires_am"),
             recreations: field_string(&record.fields, "recreations"),
             liste_mails: field_string(&record.fields, "Liste_mails"),
+            directeur: field_i64(&record.fields, "Directeur"),
+            college_raw: field_list_string(&record.fields, "College"),
+            jours_decharge_raw: field_list_string(&record.fields, "Jours_decharge"),
+            effectif: field_i64(&record.fields, "Effectif"),
         })
         .collect())
 }
@@ -257,6 +314,13 @@ fn classe_from_record(record: GristRecord) -> Classe {
         complement_1_mail: field_string(&record.fields, "Complement_1_Mail"),
         infos: field_string(&record.fields, "Infos"),
         mails: field_string(&record.fields, "Mails"),
+        niveaux: field_list_string(&record.fields, "Niveaux"),
+        titulaire2: field_i64(&record.fields, "Titulaire2"),
+        titulaire_jours_raw: field_list_string(&record.fields, "Titulaire_jours"),
+        complement_1: field_i64(&record.fields, "Complement_1"),
+        complement_1_jours_raw: field_list_string(&record.fields, "Complement_1_jours"),
+        complement_2: field_i64(&record.fields, "Complement_2"),
+        complement_2_jours_raw: field_list_string(&record.fields, "Complement_2_jours"),
     }
 }
 
@@ -296,6 +360,8 @@ pub async fn fetch_pe(client: &Client, api_key: &str, doc_id: &str) -> Result<Ve
             tuteur: field_string(&record.fields, "Tuteur"),
             postes: field_string(&record.fields, "Postes"),
             ecoles: field_string(&record.fields, "Ecoles"),
+            tel_perso: field_string(&record.fields, "Tel_Perso"),
+            jours_travailles_raw: field_list_string(&record.fields, "Jours_travailles"),
         })
         .collect())
 }
@@ -338,6 +404,42 @@ mod tests {
     }
 
     #[test]
+    fn field_list_string_decodes_grist_lists() {
+        // Format API : ["L", préfixe de type liste, puis les valeurs
+        // (doublons possibles) ; null si vide ; chaîne acceptée aussi.
+        let fields = HashMap::from([
+            (
+                "Jours".to_string(),
+                serde_json::json!(["L", "L", "M", "V"]),
+            ),
+            (
+                "Niveaux".to_string(),
+                serde_json::json!(["L", "PS", "MS", "GS"]),
+            ),
+            ("Vide".to_string(), serde_json::json!(null)),
+            ("Texte".to_string(), serde_json::json!("CP,CE1")),
+            ("RefList".to_string(), serde_json::json!(["L", 1, 2])),
+        ]);
+        assert_eq!(field_list_string(&fields, "Jours"), Some("L,M,V".to_string()));
+        assert_eq!(
+            field_list_string(&fields, "Niveaux"),
+            Some("PS,MS,GS".to_string())
+        );
+        assert_eq!(field_list_string(&fields, "Vide"), None);
+        assert_eq!(
+            field_list_string(&fields, "Texte"),
+            Some("CP,CE1".to_string())
+        );
+        assert_eq!(field_list_string(&fields, "RefList"), Some("1,2".to_string()));
+        assert_eq!(field_list_string(&fields, "Absent"), None);
+    }
+
+    #[test]
+    fn record_filter_uses_id_column() {
+        assert_eq!(record_filter(42), "{\"id\": [42]}");
+    }
+
+    #[test]
     fn url_encode_matches_documentation() {
         assert_eq!(
             url_encode("{\"pet\": [\"cat\", \"dog\"]}"),
@@ -348,4 +450,126 @@ mod tests {
             "%7B%22Ecole%22%3A%20%5B%5B3%5D%5D%7D"
         );
     }
+}
+
+/// Champs bruts d'un enregistrement (nom de colonne Grist -> valeur JSON).
+pub type RawFields = HashMap<String, Value>;
+
+/// Filtre JSON sur l'identifiant d'une ligne : {"id": [rowId]}
+/// (la colonne id est une valeur simple, pas une référence).
+fn record_filter(row_id: i64) -> String {
+    format!("{{\"id\": [{row_id}]}}")
+}
+
+/// Erreurs explicites pour les écritures Grist.
+fn check_write_status(status: StatusCode, table_id: &str) -> Result<(), String> {
+    if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
+        return Err("Clé API invalide ou non autorisée (écriture refusée).".to_string());
+    }
+    if status == StatusCode::NOT_FOUND {
+        return Err(format!(
+            "Document ou table introuvable ({table_id}). Vérifiez l'ID du document."
+        ));
+    }
+    if !status.is_success() {
+        return Err(format!(
+            "Erreur GRIST {status} lors de l'écriture dans {table_id}."
+        ));
+    }
+    Ok(())
+}
+
+/// Récupère les champs bruts d'un enregistrement (par id). Utilisé avant une
+/// écriture pour détecter les modifications concurrentes : si les valeurs
+/// distantes diffèrent de celles chargées par l'application, quelqu'un
+/// d'autre a modifié la ligne entre-temps.
+pub async fn fetch_record_fields(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+) -> Result<Option<RawFields>, String> {
+    let records = fetch_table(
+        client,
+        api_key,
+        doc_id,
+        table_id,
+        Some(record_filter(row_id)),
+    )
+    .await?;
+    Ok(records.into_iter().next().map(|record| record.fields))
+}
+
+/// Met à jour les champs d'un enregistrement existant (PATCH ; seuls les
+/// champs fournis sont modifiés).
+pub async fn update_record_fields(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+    fields: RawFields,
+) -> Result<(), String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
+    let body = serde_json::json!({"records": [{"id": row_id, "fields": fields}]});
+    let response = client
+        .patch(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)
+}
+
+/// Crée un enregistrement et retourne son rowId. Pour une colonne référence
+/// (Reference), la valeur attendue est le rowId cible ; pour une liste de
+/// références (RefList, ex. Ecole de T_classes), un tableau de rowIds.
+pub async fn create_record(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    fields: RawFields,
+) -> Result<i64, String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records");
+    let body = serde_json::json!({"records": [{"fields": fields}]});
+    let response = client
+        .post(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)?;
+    let payload: GristRecords = response
+        .json()
+        .await
+        .map_err(|e| format!("Réponse GRIST illisible : {e}"))?;
+    payload
+        .records
+        .first()
+        .map(|record| record.id)
+        .ok_or_else(|| "Réponse GRIST sans identifiant.".to_string())
+}
+
+/// Supprime un enregistrement (endpoint dédié /records/delete).
+pub async fn delete_record(
+    client: &Client,
+    api_key: &str,
+    doc_id: &str,
+    table_id: &str,
+    row_id: i64,
+) -> Result<(), String> {
+    let url = format!("{GRIST_BASE}/docs/{doc_id}/tables/{table_id}/records/delete");
+    let body = serde_json::json!({"ids": [row_id]});
+    let response = client
+        .post(&url)
+        .bearer_auth(api_key)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Impossible de joindre GRIST : {e}"))?;
+    check_write_status(response.status(), table_id)
 }

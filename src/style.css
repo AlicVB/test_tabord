@@ -547,3 +547,149 @@ a.inline-link:focus-visible {
   color: var(--primary);
   text-decoration: underline;
 }
+/* Menu contextuel d'une ligne (icône ⋮) */
+.row-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: 0.25rem;
+  background: #ffffff;
+  border-radius: var(--radius);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  z-index: 950;
+}
+.row-menu-item {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+}
+.row-menu-item:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+.row-menu-item.danger {
+  color: var(--error);
+}
+.row-actions-cell {
+  width: 2rem;
+  text-align: center;
+}
+.row-actions-cell img {
+  height: 1.2rem;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.row-actions-cell img:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 4px;
+}
+
+/* Formulaire d'édition Grist (surimpression) */
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.edit-modal {
+  background: #ffffff;
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: 85vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.edit-modal {
+  overscroll-behavior: contain;
+}
+.edit-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+}
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.edit-field:nth-last-child(-n + 3) {
+  grid-column: 1 / -1;
+}
+.edit-field input,
+.edit-field select,
+.edit-field textarea {
+  font-size: 0.95rem;
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  background: #ffffff;
+  font-family: inherit;
+}
+.edit-field input:focus,
+.edit-field select:focus,
+.edit-field textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+.edit-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  padding: 0.2rem 0;
+}
+.edit-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.edit-choice input {
+  margin: 0;
+}
+.edit-hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.edit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.edit-actions button {
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  background: #f2f2f2;
+  color: var(--text);
+}
+.edit-actions button:hover {
+  background: #e6e6e6;
+}
+.edit-actions .edit-save {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+.edit-actions .edit-save:hover {
+  background: var(--primary-dark);
+}
+.edit-actions .edit-save:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

@@ -2,12 +2,81 @@
  * Vue « Enseignants » : tableau triable (clic sur les en-têtes) de la table T_PE.
  * Un clic sur une ligne (ou Entrée/Espace au clavier) ouvre la fiche modale ;
  * un clic sur le mail ouvre le client mail sans ouvrir la fiche.
+ * Chaque ligne a une icône ⋮ (voir rowMenu.ts) donnant accès à l'ajout,
+ * la modification et la suppression dans GRIST (via recordEdit.ts).
  */
 
 import type { Pe } from "./ficheDoc";
 import { required, text } from "./dom";
 import { showPeModal } from "./peModal";
 import { allPe } from "./peIndex";
+import { openRowMenu, type RowMenuItem } from "./rowMenu";
+import { openRecordEdit, confirmDeleteRecord } from "./recordEdit";
+import { PE_EDIT_FIELDS } from "./editFields";
+import { notifyDataChanged } from "./appState";
+
+/** Valeurs d'un objet (champs TS) sous forme { clé -> string } pour le formulaire. */
+function baseFrom(obj: Record<string, unknown>, keys: string[]): Record<string, string> {
+  const base: Record<string, string> = {};
+  keys.forEach((key) => {
+    const value = obj[key];
+    base[key] = value === null || value === undefined ? "" : String(value);
+  });
+  return base;
+}
+
+function fullName(p: Pe): string {
+  return [p.prenom, p.nom].filter(Boolean).join(" ") || `enseignant ${p.id}`;
+}
+
+/** Formulaire de création d'un enseignant (table T_PE). */
+function addPe(): void {
+  openRecordEdit({
+    tableId: "T_PE",
+    rowId: null,
+    title: "Ajouter un enseignant",
+    fields: PE_EDIT_FIELDS,
+    base: {},
+    onSaved: notifyDataChanged,
+  });
+}
+
+/** Menu d'édition d'un enseignant existant. */
+function editPe(p: Pe): void {
+  openRecordEdit({
+    tableId: "T_PE",
+    rowId: p.id,
+    title: `Modifier ${fullName(p)}`,
+    fields: PE_EDIT_FIELDS,
+    base: baseFrom(p as unknown as Record<string, unknown>, PE_EDIT_FIELDS.map((f) => f.key)),
+    onSaved: notifyDataChanged,
+  });
+}
+
+/** Suppression d'un enseignant (avec confirmation). */
+function deletePe(p: Pe): void {
+  confirmDeleteRecord("T_PE", p.id, `l'enseignant ${fullName(p)}`, notifyDataChanged);
+}
+
+/** Icône ⋮ d'une ligne d'enseignant : ajouter / modifier / supprimer. */
+function attachPeMenu(row: HTMLTableRowElement, p: Pe): void {
+  const cell = document.createElement("td");
+  cell.className = "row-actions-cell no-print";
+  const menuIcon = document.createElement("img");
+  menuIcon.src = "src/assets/menu.svg";
+  menuIcon.title = "Actions de l'enseignant";
+  menuIcon.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const items: RowMenuItem[] = [
+      { label: "Ajouter un enseignant", title: "Créer une nouvelle fiche enseignant dans GRIST", action: () => addPe() },
+      { label: "Modifier l'enseignant", title: "Modifier les informations dans GRIST", action: () => editPe(p) },
+      { label: "Supprimer l'enseignant", title: "Supprimer définitivement cette fiche", danger: true, action: () => deletePe(p) },
+    ];
+    openRowMenu(menuIcon, items);
+  });
+  cell.append(menuIcon);
+  row.append(cell);
+}
 
 const peList = required<HTMLElement>("pe-list");
 
@@ -122,6 +191,7 @@ export function renderPe(): void {
         showPeModal(p);
       }
     });
+    attachPeMenu(tr, p);
     tbody.appendChild(tr);
   });
   table.appendChild(tbody);

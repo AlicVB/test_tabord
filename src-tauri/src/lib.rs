@@ -2,6 +2,8 @@ mod config;
 mod grist;
 
 use config::Config;
+use serde_json::Value;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 use tauri::AppHandle;
 
@@ -95,6 +97,49 @@ async fn get_pe(app: AppHandle) -> Result<Vec<grist::Pe>, String> {
 
 /// Écrit un fichier temporaire (PDF ou CSV) décodé depuis du base64,
 /// puis retourne son chemin ; le nom est assaini et l'extension contrôlée.
+/// Champs bruts d'une ligne Grist (nom de colonne -> valeur), pour la
+/// vérification de conflits avant écriture.
+#[tauri::command]
+async fn get_record(
+    app: AppHandle,
+    table_id: String,
+    row_id: i64,
+) -> Result<Option<grist::RawFields>, String> {
+    let config = require_config(&app)?;
+    grist::fetch_record_fields(&CLIENT, &config.api_key, &config.doc_id, &table_id, row_id).await
+}
+
+/// Met à jour les champs fournis d'une ligne existante.
+#[tauri::command]
+async fn update_record(
+    app: AppHandle,
+    table_id: String,
+    row_id: i64,
+    fields: HashMap<String, Value>,
+) -> Result<(), String> {
+    let config = require_config(&app)?;
+    grist::update_record_fields(&CLIENT, &config.api_key, &config.doc_id, &table_id, row_id, fields)
+        .await
+}
+
+/// Crée une ligne (classe ou enseignant) et retourne son rowId.
+#[tauri::command]
+async fn add_record(
+    app: AppHandle,
+    table_id: String,
+    fields: HashMap<String, Value>,
+) -> Result<i64, String> {
+    let config = require_config(&app)?;
+    grist::create_record(&CLIENT, &config.api_key, &config.doc_id, &table_id, fields).await
+}
+
+/// Supprime une ligne (classe ou enseignant).
+#[tauri::command]
+async fn delete_record(app: AppHandle, table_id: String, row_id: i64) -> Result<(), String> {
+    let config = require_config(&app)?;
+    grist::delete_record(&CLIENT, &config.api_key, &config.doc_id, &table_id, row_id).await
+}
+
 #[tauri::command]
 fn write_temp_file(file_name: String, data_base64: String) -> Result<String, String> {
     use base64::Engine;
@@ -133,6 +178,10 @@ pub fn run() {
             get_classes,
             get_all_classes,
             get_pe,
+            get_record,
+            update_record,
+            add_record,
+            delete_record,
             write_temp_file
         ])
         .run(tauri::generate_context!())
