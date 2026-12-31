@@ -50,8 +50,9 @@ function addClasse(ecole: Ecole): void {
     title: `Ajouter une classe à ${ecole.nom_court ?? ecole.id}`,
     fields: CLASSE_EDIT_FIELDS,
     base: {},
-    // Ecole est une RefList dans GRIST : la valeur est un tableau de rowIds.
-    extraFields: { Ecole: [ecole.id] },
+    // Ecole est une RefList dans GRIST : l'API exige le format encodé
+    // ["L", rowId...] (le "L" est le préfixe de type liste).
+    extraFields: { Ecole: ["L", ecole.id] },
     onSaved: notifyDataChanged,
   });
 }

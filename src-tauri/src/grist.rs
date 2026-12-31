@@ -151,6 +151,39 @@ fn field_i64(fields: &HashMap<String, Value>, name: &str) -> Option<i64> {
     })
 }
 
+/// Champ liste Grist (ChoiceList / RefList) : la valeur brute est un tableau
+/// dont le premier élément "L" est un préfixe de type « liste », suivi des
+/// valeurs elles-mêmes (doublons possibles) ; null si vide. Retourne les
+/// valeurs uniques jointes par des virgules (ordre conservé), ou une chaîne
+/// telle quelle si l'API renvoie directement du texte.
+fn field_list_string(fields: &HashMap<String, Value>, name: &str) -> Option<String> {
+    let value = fields.get(name)?;
+    match value {
+        Value::String(_) => as_string(value),
+        Value::Array(items) => {
+            // Le préfixe "L" n'est pas une valeur : on l'ignore s'il est présent.
+            let values = match items.first() {
+                Some(Value::String(s)) if s == "L" => &items[1..],
+                _ => items,
+            };
+            let mut seen: Vec<String> = Vec::new();
+            for item in values {
+                if let Some(text) = as_string(item) {
+                    if !seen.contains(&text) {
+                        seen.push(text);
+                    }
+                }
+            }
+            if seen.is_empty() {
+                None
+            } else {
+                Some(seen.join(","))
+            }
+        }
+        _ => None,
+    }
+}
+
 /// Encodage percent-encoding d'une valeur de paramètre d'URL
 /// (le filtre JSON contient des caractères interdits dans une URL).
 fn url_encode(value: &str) -> String {
@@ -248,8 +281,8 @@ pub async fn fetch_ecoles(
             recreations: field_string(&record.fields, "recreations"),
             liste_mails: field_string(&record.fields, "Liste_mails"),
             directeur: field_i64(&record.fields, "Directeur"),
-            college_raw: field_string(&record.fields, "College"),
-            jours_decharge_raw: field_string(&record.fields, "Jours_decharge"),
+            college_raw: field_list_string(&record.fields, "College"),
+            jours_decharge_raw: field_list_string(&record.fields, "Jours_decharge"),
             effectif: field_i64(&record.fields, "Effectif"),
         })
         .collect())
@@ -281,13 +314,13 @@ fn classe_from_record(record: GristRecord) -> Classe {
         complement_1_mail: field_string(&record.fields, "Complement_1_Mail"),
         infos: field_string(&record.fields, "Infos"),
         mails: field_string(&record.fields, "Mails"),
-        niveaux: field_string(&record.fields, "Niveaux"),
+        niveaux: field_list_string(&record.fields, "Niveaux"),
         titulaire2: field_i64(&record.fields, "Titulaire2"),
-        titulaire_jours_raw: field_string(&record.fields, "Titulaire_jours"),
+        titulaire_jours_raw: field_list_string(&record.fields, "Titulaire_jours"),
         complement_1: field_i64(&record.fields, "Complement_1"),
-        complement_1_jours_raw: field_string(&record.fields, "Complement_1_jours"),
+        complement_1_jours_raw: field_list_string(&record.fields, "Complement_1_jours"),
         complement_2: field_i64(&record.fields, "Complement_2"),
-        complement_2_jours_raw: field_string(&record.fields, "Complement_2_jours"),
+        complement_2_jours_raw: field_list_string(&record.fields, "Complement_2_jours"),
     }
 }
 
@@ -328,7 +361,7 @@ pub async fn fetch_pe(client: &Client, api_key: &str, doc_id: &str) -> Result<Ve
             postes: field_string(&record.fields, "Postes"),
             ecoles: field_string(&record.fields, "Ecoles"),
             tel_perso: field_string(&record.fields, "Tel_Perso"),
-            jours_travailles_raw: field_string(&record.fields, "Jours_travailles"),
+            jours_travailles_raw: field_list_string(&record.fields, "Jours_travailles"),
         })
         .collect())
 }
@@ -368,6 +401,37 @@ mod tests {
     #[test]
     fn classes_filter_uses_reference_syntax() {
         assert_eq!(classes_filter(3), "{\"Ecole\": [[3]]}");
+    }
+
+    #[test]
+    fn field_list_string_decodes_grist_lists() {
+        // Format API : ["L", préfixe de type liste, puis les valeurs
+        // (doublons possibles) ; null si vide ; chaîne acceptée aussi.
+        let fields = HashMap::from([
+            (
+                "Jours".to_string(),
+                serde_json::json!(["L", "L", "M", "V"]),
+            ),
+            (
+                "Niveaux".to_string(),
+                serde_json::json!(["L", "PS", "MS", "GS"]),
+            ),
+            ("Vide".to_string(), serde_json::json!(null)),
+            ("Texte".to_string(), serde_json::json!("CP,CE1")),
+            ("RefList".to_string(), serde_json::json!(["L", 1, 2])),
+        ]);
+        assert_eq!(field_list_string(&fields, "Jours"), Some("L,M,V".to_string()));
+        assert_eq!(
+            field_list_string(&fields, "Niveaux"),
+            Some("PS,MS,GS".to_string())
+        );
+        assert_eq!(field_list_string(&fields, "Vide"), None);
+        assert_eq!(
+            field_list_string(&fields, "Texte"),
+            Some("CP,CE1".to_string())
+        );
+        assert_eq!(field_list_string(&fields, "RefList"), Some("1,2".to_string()));
+        assert_eq!(field_list_string(&fields, "Absent"), None);
     }
 
     #[test]

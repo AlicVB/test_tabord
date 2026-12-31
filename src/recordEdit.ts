@@ -30,20 +30,42 @@ export interface RecordEditContext {
 }
 
 /** Valeur distante normalisée (même sémantique que as_string côté Rust).
- *  Une référence vide peut arriver sous la forme 0 dans GRIST : traitée comme vide. */
+ *  Les colonnes « liste » (ChoiceList / RefList) arrivent en tableaux
+ *  ["L", ...valeurs] : le préfixe "L" est retiré et les doublons éliminés.
+ *  Une référence vide arrive sous la forme 0 : traitée comme vide. */
 function normalizeValue(value: unknown, peRef = false): string {
   if (value === null || value === undefined) {
     return "";
   }
-  const text = String(value).trim();
+  let text: string;
+  if (Array.isArray(value)) {
+    const items = value.length > 0 && value[0] === "L" ? value.slice(1) : value;
+    const seen = new Set<string>();
+    const parts: string[] = [];
+    items.forEach((item) => {
+      const part = item === null || item === undefined ? "" : String(item).trim();
+      if (part !== "" && !seen.has(part)) {
+        seen.add(part);
+        parts.push(part);
+      }
+    });
+    text = parts.join(",");
+  } else {
+    text = String(value).trim();
+  }
   return peRef && text === "0" ? "" : text;
 }
 
 /** Convertit la saisie d'un champ en valeur JSON pour Grist.
- *  Un champ vide devient null (efface la valeur, y compris une référence). */
+ *  Un champ vide devient null (efface la valeur, y compris une référence
+ *  ou une liste de choix) ; les listes partent en chaîne "L,M" (format
+ *  accepté nativement par l'API Grist). */
 function toGristValue(raw: string, def: EditFieldDef): unknown {
   if (def.type === "number" || def.type === "peRef") {
     return raw === "" ? null : Number(raw);
+  }
+  if (def.type === "choices" && raw === "") {
+    return null;
   }
   return raw;
 }
@@ -60,11 +82,15 @@ function peRefOptions(current: string): { value: string; label: string }[] {
   return options;
 }
 
-/** Valeur initiale d'un champ pour le formulaire, réordonnée selon les
- *  choix déclarés (une ChoiceList GRIST peut renvoyer les valeurs
+/** Valeur initiale d'un champ pour le formulaire : une référence vide
+ *  (0 dans GRIST) est traitée comme vide, et une liste de choix est
+ *  réordonnée selon les choix déclarés (GRIST peut renvoyer les valeurs
  *  dans un ordre différent de celui des cases à cocher). */
 function initialBaseValue(def: EditFieldDef, base: Record<string, string>): string {
-  const value = base[def.key] ?? "";
+  let value = base[def.key] ?? "";
+  if (def.type === "peRef" && value === "0") {
+    value = "";
+  }
   if (def.type === "choices" && value !== "") {
     const known = new Set(def.choices ?? []);
     const tokens = value.split(",").map((t) => t.trim()).filter(Boolean);
